@@ -8,19 +8,25 @@ flowchart LR
     LB --> A1[API instance]
     LB --> A2[API instance]
     A1 & A2 --> DB[(PostgreSQL)]
+    A1 & A2 --> S3[(S3-compatible storage)]
+    A1 & A2 -.->|OTLP| OBS[Metrics and traces]
 ```
+
+Everything shared between instances lives outside them: data and rate-limit buckets in PostgreSQL, profile photos in object storage.
 
 ## Stack
 
-Java 25 (virtual threads enabled) · Spring Boot 4.2 · Spring Security 7 (OAuth2 Resource Server) · Spring Data JPA / Hibernate 7 · Flyway · PostgreSQL 17 · Spring Modulith · springdoc-openapi · Testcontainers · ArchUnit · Checkstyle · JaCoCo.
+Java 25 (virtual threads enabled) · Spring Boot 4.2 · Spring Security 7 (OAuth2 Resource Server) · Spring Data JPA / Hibernate 7 · Flyway · PostgreSQL 17 · Spring Modulith · springdoc-openapi · Bucket4j · AWS SDK (S3) · OpenTelemetry · Testcontainers · ArchUnit · Checkstyle · JaCoCo.
 
 ## Modules
 
 ```
 com.wint
-├── shared           OPEN module: errors, security config, base entity
-├── user             accounts and public profiles       ← public API: UserDirectory
+├── shared           OPEN module: errors, security, rate limiting, pagination, storage, base entity
+├── user             accounts, public profiles, photos  ← public API: UserDirectory
 ├── auth             login, refresh, logout             → uses user
+├── network          the follow graph, suggestions      ← public API: FollowGraph; → uses user
+├── post             posts, likes, comments, feed       → uses network, user
 ├── skill            ┐
 ├── curriculum       │ profile sections, owned by a user
 ├── work             │ (reference the owner by id only)
@@ -31,7 +37,7 @@ com.wint
 Rules (verified by `ModularityTest` with Spring Modulith):
 
 - A module's **root package is its public API**; sub-packages are internal.
-- The only cross-module dependencies are `auth → user` and `recommendation → user`, both through `UserDirectory`.
+- Cross-module dependencies go through public APIs only: `UserDirectory` (used by `auth`, `network`, `post`, `recommendation`) and `FollowGraph` (used by `post`). There are no cycles.
 - Modules communicate state changes through **events**: `user` publishes `PasswordChanged`, `auth` reacts by revoking refresh tokens. `user` knows nothing about `auth`.
 - Owned resources store `ownerId` (a UUID column with a foreign key) instead of a JPA relation to `User`, so no module depends on another module's entity. See [ADR-0003](adr/0003-reference-other-modules-by-id.md).
 
@@ -77,11 +83,16 @@ sequenceDiagram
 
 | Concern | Implementation |
 |---|---|
-| Errors | `GlobalExceptionHandler` maps domain exceptions to `application/problem+json` (404, 403, 401, 409, 422, 400 with per-field `errors`) |
+| Errors | `GlobalExceptionHandler` maps domain exceptions to `application/problem+json` (404, 403, 401, 409, 422, 400 with per-field `errors`); errors raised in the security filter chain (401, 403, CSRF, 429) use the same format |
 | Authorization | Ownership checked in the application layer (`Ownership.require`); public reads configured in `SecurityConfig` |
 | Persistence | Flyway migrations, `ddl-auto=validate`, `open-in-view=false`, UUIDv7 ids, audit timestamps and optimistic locking (`@Version`) in `BaseEntity` |
 | Configuration | Typed `@ConfigurationProperties` validated at startup; secrets only from environment variables |
-| Pagination | Spring Data `Pageable`, serialized as a stable DTO (`content` + `page`) |
+| Pagination | Social lists (feed, posts, comments, followers) use **keyset cursors** over UUIDv7 ids ([ADR-0005](adr/0005-feed-and-keyset-pagination.md)); user search uses `Pageable` |
+| Counters | Like and comment counts are denormalized on `posts` and kept by PostgreSQL triggers ([ADR-0006](adr/0006-counters-maintained-by-triggers.md)) |
+| Rate limiting | Token buckets per endpoint and client (IP or user) in PostgreSQL via Bucket4j; 429 with `Retry-After` ([ADR-0007](adr/0007-rate-limiting-in-postgresql.md)) |
+| Media | Profile photos validated by content, re-encoded and stored in S3-compatible storage; served with immutable caching ([ADR-0008](adr/0008-object-storage-for-media.md)) |
+| Contract | Nullability published from JSpecify `@Nullable` so generated clients type it |
+| Observability | OpenTelemetry metrics and traces over OTLP (HTTP, JDBC, business counters such as `wint.posts.published`); trace ids in logs |
 | API docs | OpenAPI 3 generated at `/v3/api-docs`, Swagger UI at `/swagger-ui.html` |
 | Health | Actuator liveness/readiness probes at `/actuator/health/{liveness,readiness}` |
 | Delivery | Multi-stage Dockerfile with layered jar, non-root user; CI runs every rule on each PR |

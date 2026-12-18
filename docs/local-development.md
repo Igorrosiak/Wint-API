@@ -15,8 +15,8 @@ Maven comes with the wrapper (`./mvnw`).
 
 The `local` profile:
 
-- starts PostgreSQL from `compose.yaml` automatically (Spring Boot Docker Compose support) and wires the datasource to it;
-- applies Flyway migrations;
+- starts PostgreSQL and S3Mock (object storage for photos) from `compose.yaml` automatically (Spring Boot Docker Compose support) and wires the app to them;
+- applies Flyway migrations, plus **demo data**: ten fictional people with posts, follows, likes and comments. Sign in as `demo@wint.dev` / `wint-demo-2026` (every demo user has that password, e.g. `marinacosta@wint.dev`);
 - uses a development-only JWT secret and a non-`Secure` cookie so it works over plain `http://localhost`.
 
 | URL | |
@@ -24,7 +24,17 @@ The `local` profile:
 | http://localhost:8080/swagger-ui.html | Interactive API docs |
 | http://localhost:8080/actuator/health | Health |
 
-Port 5432 already taken by another Postgres? Set `WINT_DB_PORT=15432` (any free port) before running. To browse the database with pgAdmin: `docker compose --profile tools up -d`, then http://localhost:5050.
+Port 5432 or 9090 already taken? Set `WINT_DB_PORT` / `WINT_S3_PORT` to any free port before running.
+
+### Observability
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local,observability
+```
+
+Also starts Grafana's LGTM stack (OpenTelemetry collector, Prometheus, Tempo, Loki) and sends metrics and traces to it. Open Grafana at http://localhost:3000 → Explore: **Tempo** for request traces (HTTP → SQL spans), **Prometheus** for metrics such as `http_server_requests`, `wint_posts_published` or `wint_follows_created`.
+
+ To browse the database with pgAdmin: `docker compose --profile tools up -d`, then http://localhost:5050.
 
 ## Test
 
@@ -32,7 +42,7 @@ Port 5432 already taken by another Postgres? Set `WINT_DB_PORT=15432` (any free 
 ./mvnw verify
 ```
 
-Runs Checkstyle, every test against a throwaway PostgreSQL container (Testcontainers), the architecture rules and the coverage gate. Docker must be running.
+Runs Checkstyle, every test against throwaway PostgreSQL and S3Mock containers (Testcontainers), the architecture rules and the coverage gate. Docker must be running.
 
 | Suite | Covers |
 |---|---|
@@ -40,6 +50,11 @@ Runs Checkstyle, every test against a throwaway PostgreSQL container (Testcontai
 | `UserIntegrationTest` | Registration, profiles, search, account management |
 | `ProfileResourcesIntegrationTest` | Ownership contract shared by skills, curriculums, works and blogs |
 | `RecommendationIntegrationTest` | Recommendation rules |
+| `NetworkIntegrationTest` | Follows, stats, cursor pagination, suggestions |
+| `PostIntegrationTest` | Posts, feed, likes, comments, counters under cascades |
+| `AvatarIntegrationTest` | Photo validation, re-encoding, storage and serving |
+| `RateLimitIntegrationTest` | Token buckets and 429 |
+| `LocalDemoDataTest` | Demo data still applies to the current schema |
 | `LegacyDataMigrationTest` | V1 → V2 migration of legacy-shaped data |
 | `ArchitectureTest`, `ModularityTest` | Architecture rules |
 | `OpenApiContractTest` | Published contract consumed by the frontend |
@@ -53,6 +68,10 @@ Runs Checkstyle, every test against a throwaway PostgreSQL container (Testcontai
 | `JWT_SECRET` | *(none)* | **Required** outside `local`; at least 32 characters |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated |
 | `COOKIE_SECURE` | `true` | `false` only for plain-HTTP development |
+| `STORAGE_BUCKET` / `STORAGE_REGION` | `wint-media` / `us-east-1` | Object storage for photos |
+| `STORAGE_ENDPOINT` | *(empty: AWS S3)* | Set for S3-compatible stores (R2, S3Mock); credentials from `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` or the AWS default chain |
+| `OTLP_METRICS_ENABLED` | `false` | Export metrics over OTLP (`OTEL_EXPORTER_OTLP_ENDPOINT` and the standard OpenTelemetry variables apply) |
+| `TRACING_SAMPLING_PROBABILITY` | `0.1` | Share of requests traced |
 
 ## Container image
 
