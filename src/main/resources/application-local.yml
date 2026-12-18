@@ -1,0 +1,16 @@
+# Local development: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
+# Starts compose.yaml automatically and uses development-only secrets.
+spring:
+  docker:
+    compose:
+      enabled: true
+      lifecycle-management: start-only
+  jpa:
+    show-sql: false
+
+wint:
+  security:
+    jwt:
+      secret: local-development-secret-change-me-0123456789
+    refresh-token:
+      cookie-secure: false

@@ -1,0 +1,27 @@
+package com.wint.user.domain;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface UserRepository extends JpaRepository<User, UUID> {
+
+  Optional<User> findByEmailIgnoreCase(String email);
+
+  Optional<User> findByUsernameIgnoreCase(String username);
+
+  boolean existsByEmailIgnoreCase(String email);
+
+  boolean existsByUsernameIgnoreCase(String username);
+
+  @Query("""
+    select u from User u
+    where lower(u.name) like lower(concat('%', :query, '%'))
+       or lower(u.username) like lower(concat('%', :query, '%'))
+    """)
+  Page<User> search(@Param("query") String query, Pageable pageable);
+}

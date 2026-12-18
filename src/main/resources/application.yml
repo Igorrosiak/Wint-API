@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: wint-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/wint}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 1
+  mvc:
+    problemdetails:
+      enabled: true
+  docker:
+    compose:
+      enabled: false
+
+wint:
+  security:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: wint-api
+      access-token-ttl: 15m
+    refresh-token:
+      ttl: 7d
+      cookie-name: wint_refresh
+      cookie-secure: ${COOKIE_SECURE:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
