@@ -12,9 +12,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 
-/** The local profile's demo data must keep applying cleanly as the schema evolves. */
-@TestPropertySource(properties = "spring.flyway.locations=classpath:db/migration,classpath:db/seed")
+/**
+ * The local profile's demo data must keep applying cleanly as the schema evolves. It runs in a
+ * schema of its own: the other tests share the database and must not see the demo rows, nor a
+ * seed migration their Flyway does not know.
+ */
+@TestPropertySource(properties = {
+  "spring.flyway.locations=classpath:db/migration,classpath:db/seed",
+  "spring.flyway.default-schema=" + LocalDemoDataTest.SCHEMA,
+  "spring.flyway.schemas=" + LocalDemoDataTest.SCHEMA,
+  "spring.datasource.hikari.schema=" + LocalDemoDataTest.SCHEMA,
+})
 class LocalDemoDataTest extends IntegrationTest {
+
+  static final String SCHEMA = "demo_data_check";
 
   @Test
   void demoAccountSignsInToAPopulatedFeed() throws Exception {
