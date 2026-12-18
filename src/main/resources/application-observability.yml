@@ -6,6 +6,10 @@ spring:
     compose:
       profiles:
         active: observability
+      # By default Boot skips "compose up" when any service already runs (say, PostgreSQL from a
+      # plain local run), and the LGTM stack would never start. "up" is idempotent, so always run it.
+      start:
+        skip: never
 
 management:
   otlp:
