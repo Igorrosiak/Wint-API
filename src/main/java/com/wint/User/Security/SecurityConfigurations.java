@@ -38,7 +38,7 @@ public class SecurityConfigurations {
       )
       .authorizeHttpRequests(authorize ->
         authorize
-          .requestMatchers(HttpMethod.GET)
+          .requestMatchers(HttpMethod.GET, "/auth/*")
           .permitAll()
           .requestMatchers(HttpMethod.POST, "/auth/")
           .permitAll()

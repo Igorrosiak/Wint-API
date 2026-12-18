@@ -1,5 +1,6 @@
 package com.wint.User.Services;
 
+
 import com.wint.User.Repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,6 +17,6 @@ public class AuthorizationService implements UserDetailsService {
   @Override
   public UserDetails loadUserByUsername(String email)
     throws UsernameNotFoundException {
-    return userRepository.findByEmail(email);
+    return userRepository.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
   }
 }

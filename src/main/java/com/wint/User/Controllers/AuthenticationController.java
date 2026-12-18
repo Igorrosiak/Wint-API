@@ -1,6 +1,8 @@
 package com.wint.User.Controllers;
 
 import com.wint.User.Dtos.AuthenticationRequestDTO;
+import com.wint.User.Dtos.AuthenticationResponseDTO;
+import com.wint.User.Dtos.RefreshTokenResponseDTO;
 import com.wint.User.Services.AuthenticationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,9 +17,16 @@ public class AuthenticationController {
   AuthenticationService authenticationService;
 
   @PostMapping("/")
-  public ResponseEntity login(
+  public ResponseEntity<AuthenticationResponseDTO> login(
     @RequestBody @Valid AuthenticationRequestDTO authenticationRequestDTO
   ) {
     return authenticationService.login(authenticationRequestDTO);
+  }
+
+  @GetMapping("/{refreshToken}")
+  public ResponseEntity<RefreshTokenResponseDTO> refreshToken(
+          @PathVariable String refreshToken
+  ) {
+    return authenticationService.refreshToken(refreshToken);
   }
 }

@@ -1,11 +1,14 @@
 package com.wint.User.Services;
 
 import com.wint.User.Dtos.RegisterDTO;
+import com.wint.User.Dtos.UserRequestDTO;
 import com.wint.User.Entitys.User;
 import com.wint.User.Repositories.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -69,12 +72,16 @@ public class UserServiceImpl implements UserService {
   }
 
   @Override
-  public ResponseEntity<User> update(UUID id, User user) {
+  public ResponseEntity<User> update(UUID id, UserRequestDTO userRequestDTO) {
     try {
       Optional<User> userOptional = userRepository.findById(id);
       if (userOptional.isEmpty()) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
       }
+
+      var user = userOptional.get();
+      BeanUtils.copyProperties(userRequestDTO, user);
+
       return ResponseEntity
         .status(HttpStatus.OK)
         .body(userRepository.save(user));

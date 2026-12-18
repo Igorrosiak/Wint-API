@@ -7,17 +7,23 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.wint.User.Entitys.User;
+import com.wint.User.Repositories.UserRepository;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class BlogServiceImpl implements BlogService {
 
   @Autowired
   BlogRepository blogRepository;
+
+  @Autowired
+  UserRepository userRepository;
 
   @Override
   public ResponseEntity<List<Blog>> findAll() {
@@ -48,8 +54,13 @@ public class BlogServiceImpl implements BlogService {
   @Override
   public ResponseEntity<Blog> create(BlogRequestDTO blogRequestDTO) {
     try {
+      User user = userRepository.findById(blogRequestDTO.userId())
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found with Id " + blogRequestDTO.userId()));
+
       var blog = new Blog();
       BeanUtils.copyProperties(blogRequestDTO, blog);
+      blog.setUser(user);
+
       return ResponseEntity
         .status(HttpStatus.CREATED)
         .body(blogRepository.save(blog));

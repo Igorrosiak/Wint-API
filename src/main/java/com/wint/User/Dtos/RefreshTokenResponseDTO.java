@@ -1,4 +1,3 @@
 package com.wint.User.Dtos;
 
-public record RefreshTokenDTO() {
-}
+public record RefreshTokenResponseDTO(String accessToken) {}

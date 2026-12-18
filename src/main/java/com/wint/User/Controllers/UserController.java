@@ -1,7 +1,7 @@
 package com.wint.User.Controllers;
 
 import com.wint.User.Dtos.RegisterDTO;
-import com.wint.User.Dtos.UserResponseDTO;
+import com.wint.User.Dtos.UserRequestDTO;
 import com.wint.User.Entitys.User;
 import com.wint.User.Services.UserService;
 import jakarta.validation.Valid;
@@ -32,7 +32,7 @@ public class UserController {
   }
 
   @GetMapping("/username/{username}")
-  public ResponseEntity<Optional<User>> findById(@PathVariable String username) {
+  public ResponseEntity<Optional<User>> findByUsername(@PathVariable String username) {
     return userService.findByUsername(username);
   }
 
@@ -44,15 +44,13 @@ public class UserController {
   @PutMapping("/{id}")
   public ResponseEntity<User> update(
     @PathVariable UUID id,
-    @RequestBody @Valid UserResponseDTO userResponseDTO
+    @RequestBody @Valid UserRequestDTO userRequestDTO
   ) {
-    var user = new User();
-    BeanUtils.copyProperties(userResponseDTO, user);
-    return userService.update(id, user);
+    return userService.update(id, userRequestDTO);
   }
 
   @DeleteMapping("/{id}")
-  public ResponseEntity delete(@PathVariable UUID id) {
+  public ResponseEntity<Object> delete(@PathVariable UUID id) {
     return userService.delete(id);
   }
 }
