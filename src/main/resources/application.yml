@@ -72,6 +72,18 @@ management:
     health:
       probes:
         enabled: true
+  # Metrics and traces leave the process only when an OTLP backend is configured: the
+  # `observability` profile (application-observability.yml) or OTEL/management env vars.
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_METRICS_ENABLED:false}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  observations:
+    annotations:
+      enabled: true
 
 springdoc:
   swagger-ui:

@@ -15,6 +15,15 @@ services:
       timeout: 3s
       retries: 10
 
+  lgtm:
+    # Grafana, Prometheus (Mimir), Tempo and Loki in one container, fed over OTLP.
+    image: grafana/otel-lgtm:0.44.0
+    profiles: ["observability"]
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+
   pgadmin:
     image: dpage/pgadmin4:latest
     profiles: ["tools"]
