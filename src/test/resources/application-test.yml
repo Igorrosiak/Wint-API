@@ -1,4 +1,7 @@
 wint:
+  rate-limit:
+    # Tests sign up many users from one address; RateLimitIntegrationTest enables it explicitly.
+    enabled: false
   security:
     allowed-origins: http://localhost:5173
     jwt:

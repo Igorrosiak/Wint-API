@@ -22,7 +22,36 @@ spring:
     compose:
       enabled: false
 
+server:
+  # Trust X-Forwarded-* only from private-network proxies (Tomcat's RemoteIpValve defaults), so
+  # rate limits see the real client address behind nginx or a load balancer.
+  forward-headers-strategy: native
+
 wint:
+  rate-limit:
+    enabled: true
+    rules:
+      - name: login
+        method: POST
+        path: /api/v1/auth/login
+        capacity: 10
+        period: 5m
+      - name: register
+        method: POST
+        path: /api/v1/users
+        capacity: 5
+        period: 1h
+      - name: refresh
+        method: POST
+        path: /api/v1/auth/refresh
+        capacity: 30
+        period: 1m
+      - name: publish
+        method: POST
+        path: /api/v1/posts/**
+        capacity: 30
+        period: 10m
+        key: user
   security:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
     jwt:

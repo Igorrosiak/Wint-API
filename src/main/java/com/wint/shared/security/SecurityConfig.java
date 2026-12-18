@@ -2,8 +2,11 @@ package com.wint.shared.security;
 
 import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
+import com.wint.shared.error.ProblemResponseWriter;
+import com.wint.shared.ratelimit.RateLimitFilter;
 import java.time.Clock;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -12,6 +15,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -31,6 +35,11 @@ class SecurityConfig {
     "/error",
   };
 
+  /** Anyone may read profiles, posts, articles and media; a bearer token, when sent, personalizes them. */
+  private static final String[] PUBLIC_READS = {
+    "/api/v1/users/**", "/api/v1/blogs/**", "/api/v1/posts/**", "/api/v1/media/**",
+  };
+
   private static final RequestMatcher LOGIN = pathPattern(HttpMethod.POST, "/api/v1/auth/login");
   private static final RequestMatcher REFRESH = pathPattern(HttpMethod.POST, "/api/v1/auth/refresh");
   private static final RequestMatcher LOGOUT = pathPattern(HttpMethod.POST, "/api/v1/auth/logout");
@@ -48,8 +57,12 @@ class SecurityConfig {
    * echoed in the {@code X-XSRF-TOKEN} header).
    */
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties properties) throws Exception {
+  SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties properties,
+    ProblemResponseWriter problems, ObjectProvider<RateLimitFilter> rateLimitFilter) throws Exception {
     CookieCsrfTokenRepository csrfTokens = csrfTokenRepository(properties.refreshToken());
+    var errors = new ProblemDetailsSecurityHandlers(problems);
+    // After authentication, so per-user limits know who is calling.
+    rateLimitFilter.ifAvailable(filter -> http.addFilterAfter(filter, BearerTokenAuthenticationFilter.class));
     return http
       .csrf(csrf -> csrf
         .spa()
@@ -61,10 +74,14 @@ class SecurityConfig {
       .authorizeHttpRequests(authorize -> authorize
         .requestMatchers(PUBLIC_DOCS).permitAll()
         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**", "/api/v1/users").permitAll()
-        .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
-        .requestMatchers(HttpMethod.GET, "/api/v1/users/**", "/api/v1/blogs/**").permitAll()
+        .requestMatchers(HttpMethod.GET, "/api/v1/users/me/**").authenticated()
+        .requestMatchers(HttpMethod.GET, PUBLIC_READS).permitAll()
         .anyRequest().authenticated())
-      .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
+      .exceptionHandling(handling -> handling.authenticationEntryPoint(errors).accessDeniedHandler(errors))
+      .oauth2ResourceServer(server -> server
+        .jwt(Customizer.withDefaults())
+        .authenticationEntryPoint(errors)
+        .accessDeniedHandler(errors))
       .build();
   }
 

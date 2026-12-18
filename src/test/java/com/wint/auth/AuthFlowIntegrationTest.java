@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -84,7 +85,8 @@ class AuthFlowIntegrationTest extends IntegrationTest {
 
     for (String path : new String[] {"/api/v1/auth/refresh", "/api/v1/auth/logout"}) {
       mvc.perform(post(path).cookie(session.refreshCookie(), session.csrfCookie()))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.type").value("https://wint.dev/problems/csrf"));
       mvc.perform(post(path).cookie(session.refreshCookie(), session.csrfCookie())
           .header(TestUsers.CSRF_HEADER, "forged-token"))
         .andExpect(status().isForbidden());
@@ -180,6 +182,17 @@ class AuthFlowIntegrationTest extends IntegrationTest {
   @Test
   void invalidBearerTokenIsUnauthorizedNotServerError() throws Exception {
     mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer not-a-jwt"))
-      .andExpect(status().isUnauthorized());
+      .andExpect(status().isUnauthorized())
+      .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")))
+      .andExpect(jsonPath("$.type").value("https://wint.dev/problems/unauthorized"));
+  }
+
+  @Test
+  void missingTokenIsAProblemDetail() throws Exception {
+    mvc.perform(get("/api/v1/users/me"))
+      .andExpect(status().isUnauthorized())
+      .andExpect(header().string("Content-Type", "application/problem+json"))
+      .andExpect(jsonPath("$.status").value(401))
+      .andExpect(jsonPath("$.instance").value("/api/v1/users/me"));
   }
 }

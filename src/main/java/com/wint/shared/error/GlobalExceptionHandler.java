@@ -1,6 +1,5 @@
 package com.wint.shared.error;
 
-import java.net.URI;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,8 +18,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /** Maps domain exceptions to RFC 9457 Problem Details responses. */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
-  private static final String TYPE_PREFIX = "https://wint.dev/problems/";
 
   @ExceptionHandler(NotFoundException.class)
   ProblemDetail handleNotFound(NotFoundException ex) {
@@ -68,8 +65,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   private ProblemDetail problem(HttpStatus status, String type, String detail) {
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-    problem.setType(URI.create(TYPE_PREFIX + type));
-    return problem;
+    return Problems.of(status, type, detail);
   }
 }
