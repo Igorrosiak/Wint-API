@@ -51,6 +51,15 @@ A stolen refresh token can be used at most once before the legitimate client's n
 
 The frontend calls `/auth/refresh` on start-up, which both restores the session after a reload and returns the current user.
 
+## CSRF protection
+
+Browsers attach cookies by themselves, so the two requests authenticated by the refresh cookie (`POST /auth/refresh` and `POST /auth/logout`) are protected against cross-site request forgery. `SameSite=Strict` alone is not enough, because a sibling subdomain counts as "same site".
+
+- The API uses Spring Security's **double-submit cookie**. Login and refresh issue a fresh `XSRF-TOKEN` cookie that JavaScript can read (`Path=/`, `SameSite=Strict`, same lifetime as the refresh cookie).
+- The frontend echoes the cookie's value in the `X-XSRF-TOKEN` header. A forged cross-site request cannot read the cookie, so the header is missing or wrong, and the request gets a `403`.
+- Bearer-token requests are not CSRF-protected because they don't need to be: browsers never attach the `Authorization` header on their own.
+- `cookieAuthenticatedRequestsWithoutTheCsrfHeaderAreForbidden` and `bearerAuthenticatedRequestsNeedNoCsrfToken` pin this behavior.
+
 ## Revocation
 
 | Event | Effect |

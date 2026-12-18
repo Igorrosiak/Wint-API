@@ -14,6 +14,7 @@ The legacy flow issued two JWTs signed with the same key, sent the refresh token
 - **Rotation**: every refresh revokes the presented token and issues a successor in the same family.
 - **Reuse detection**: presenting a revoked token revokes the whole family.
 - **Revocation** on logout and password change (via the `PasswordChanged` event).
+- **CSRF**: the cookie-authenticated endpoints (refresh, logout) require a double-submit token; see [authentication](../authentication.md#csrf-protection).
 
 ## Alternatives considered
 

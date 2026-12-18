@@ -9,18 +9,36 @@ import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Registers and signs in throwaway users so every test owns its data. */
 public record TestUsers(MockMvc mvc) {
 
   public static final String PASSWORD = "correct-horse-battery";
   public static final String REFRESH_COOKIE = "wint_refresh";
+  public static final String CSRF_COOKIE = "XSRF-TOKEN";
+  public static final String CSRF_HEADER = "X-XSRF-TOKEN";
 
-  public record Session(UUID id, String username, String email, String accessToken, Cookie refreshCookie) {
+  public record Session(
+    UUID id, String username, String email, String accessToken, Cookie refreshCookie, Cookie csrfCookie
+  ) {
 
     public String bearer() {
       return "Bearer " + accessToken;
     }
+
+    /** Sends the refresh cookie the way the SPA does: with the CSRF cookie echoed in the header. */
+    public RequestPostProcessor cookieAuth() {
+      return TestUsers.cookieAuth(refreshCookie, csrfCookie);
+    }
+  }
+
+  public static RequestPostProcessor cookieAuth(Cookie refreshCookie, Cookie csrfCookie) {
+    return request -> {
+      request.setCookies(refreshCookie, csrfCookie);
+      request.addHeader(CSRF_HEADER, csrfCookie.getValue());
+      return request;
+    };
   }
 
   public Session signUp() throws Exception {
@@ -43,7 +61,8 @@ public record TestUsers(MockMvc mvc) {
     String json = result.getResponse().getContentAsString();
     return new Session(
       UUID.fromString(JsonPath.read(json, "$.user.id")), username, email,
-      JsonPath.read(json, "$.accessToken"), result.getResponse().getCookie(REFRESH_COOKIE)
+      JsonPath.read(json, "$.accessToken"), result.getResponse().getCookie(REFRESH_COOKIE),
+      result.getResponse().getCookie(CSRF_COOKIE)
     );
   }
 }

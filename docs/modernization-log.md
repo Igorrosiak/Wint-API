@@ -24,6 +24,7 @@ Status: ✅ resolved · 🟡 partially resolved · ⏳ planned
 | SEC-07 | Insecure defaults for the JWT secret and DB password | ✅ | No defaults outside the `local` profile; the secret is validated at startup (≥ 256 bits) |
 | SEC-09 | No rate limiting on login/registration | ⏳ | Planned (Bucket4j) |
 | SEC-10 | No rotation, revocation or logout | ✅ | Rotation with reuse detection, logout, revocation on password change; see [authentication](authentication.md) |
+| SEC-11 | *Found in the modernization PR by CodeQL:* CSRF protection was disabled, yet refresh and logout are authenticated by a cookie | ✅ | Double-submit CSRF token scoped to the cookie-authenticated endpoints; bearer requests unaffected; `cookieAuthenticatedRequestsWithoutTheCsrfHeaderAreForbidden` |
 | — | User enumeration through login timing | ✅ | Unknown emails still run a password check; same message for both cases |
 
 ## Correctness

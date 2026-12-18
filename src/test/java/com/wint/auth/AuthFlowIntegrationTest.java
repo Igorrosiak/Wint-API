@@ -50,10 +50,45 @@ class AuthFlowIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void loginIssuesAReadableCsrfCookieThatLivesAsLongAsTheRefreshCookie() throws Exception {
+    Session session = users().signUp();
+
+    Cookie csrf = session.csrfCookie();
+    assertThat(csrf.getValue()).isNotBlank();
+    assertThat(csrf.isHttpOnly()).isFalse();
+    assertThat(csrf.getPath()).isEqualTo("/");
+    assertThat(csrf.getMaxAge()).isEqualTo(session.refreshCookie().getMaxAge());
+  }
+
+  @Test
+  void cookieAuthenticatedRequestsWithoutTheCsrfHeaderAreForbidden() throws Exception {
+    Session session = users().signUp();
+
+    for (String path : new String[] {"/api/v1/auth/refresh", "/api/v1/auth/logout"}) {
+      mvc.perform(post(path).cookie(session.refreshCookie(), session.csrfCookie()))
+        .andExpect(status().isForbidden());
+      mvc.perform(post(path).cookie(session.refreshCookie(), session.csrfCookie())
+          .header(TestUsers.CSRF_HEADER, "forged-token"))
+        .andExpect(status().isForbidden());
+    }
+    mvc.perform(post("/api/v1/auth/refresh").with(session.cookieAuth())).andExpect(status().isOk());
+  }
+
+  @Test
+  void bearerAuthenticatedRequestsNeedNoCsrfToken() throws Exception {
+    Session session = users().signUp();
+
+    mvc.perform(put("/api/v1/users/me").header("Authorization", session.bearer())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"name\":\"Renamed\",\"presentation\":\"hi\"}"))
+      .andExpect(status().isOk());
+  }
+
+  @Test
   void refreshRotatesTheTokenAndReturnsTheUser() throws Exception {
     Session session = users().signUp();
 
-    var result = mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
+    var result = mvc.perform(post("/api/v1/auth/refresh").with(session.cookieAuth()))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.accessToken").isNotEmpty())
       .andExpect(jsonPath("$.user.username").value(session.username()))
@@ -61,17 +96,20 @@ class AuthFlowIntegrationTest extends IntegrationTest {
 
     Cookie rotated = result.getResponse().getCookie(TestUsers.REFRESH_COOKIE);
     assertThat(rotated.getValue()).isNotEqualTo(session.refreshCookie().getValue());
+    Cookie rotatedCsrf = result.getResponse().getCookie(TestUsers.CSRF_COOKIE);
+    assertThat(rotatedCsrf.getValue()).isNotEqualTo(session.csrfCookie().getValue());
   }
 
   @Test
   void reusingASpentRefreshTokenRevokesTheWholeFamily() throws Exception {
     Session session = users().signUp();
-    Cookie rotated = mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
-      .andReturn().getResponse().getCookie(TestUsers.REFRESH_COOKIE);
+    var response = mvc.perform(post("/api/v1/auth/refresh").with(session.cookieAuth())).andReturn().getResponse();
+    Cookie rotated = response.getCookie(TestUsers.REFRESH_COOKIE);
+    Cookie csrf = response.getCookie(TestUsers.CSRF_COOKIE);
 
-    mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
+    mvc.perform(post("/api/v1/auth/refresh").with(TestUsers.cookieAuth(session.refreshCookie(), csrf)))
       .andExpect(status().isUnauthorized());
-    mvc.perform(post("/api/v1/auth/refresh").cookie(rotated))
+    mvc.perform(post("/api/v1/auth/refresh").with(TestUsers.cookieAuth(rotated, csrf)))
       .andExpect(status().isUnauthorized());
   }
 
@@ -80,25 +118,30 @@ class AuthFlowIntegrationTest extends IntegrationTest {
   void refreshRejectsAnAccessToken() throws Exception {
     Session session = users().signUp();
 
-    mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie(TestUsers.REFRESH_COOKIE, session.accessToken())))
+    Cookie accessTokenAsRefresh = new Cookie(TestUsers.REFRESH_COOKIE, session.accessToken());
+    mvc.perform(post("/api/v1/auth/refresh").with(TestUsers.cookieAuth(accessTokenAsRefresh, session.csrfCookie())))
       .andExpect(status().isUnauthorized());
   }
 
   @Test
   void refreshWithoutCookieIsUnauthorized() throws Exception {
-    mvc.perform(post("/api/v1/auth/refresh")).andExpect(status().isUnauthorized());
+    Session session = users().signUp();
+    Cookie csrf = session.csrfCookie();
+
+    mvc.perform(post("/api/v1/auth/refresh").cookie(csrf).header(TestUsers.CSRF_HEADER, csrf.getValue()))
+      .andExpect(status().isUnauthorized());
   }
 
   @Test
   void logoutRevokesTheRefreshTokenAndClearsTheCookie() throws Exception {
     Session session = users().signUp();
 
-    var result = mvc.perform(post("/api/v1/auth/logout").cookie(session.refreshCookie()))
+    var result = mvc.perform(post("/api/v1/auth/logout").with(session.cookieAuth()))
       .andExpect(status().isNoContent())
       .andReturn();
 
     assertThat(result.getResponse().getCookie(TestUsers.REFRESH_COOKIE).getMaxAge()).isZero();
-    mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
+    mvc.perform(post("/api/v1/auth/refresh").with(session.cookieAuth()))
       .andExpect(status().isUnauthorized());
   }
 
@@ -112,7 +155,7 @@ class AuthFlowIntegrationTest extends IntegrationTest {
           .formatted(TestUsers.PASSWORD)))
       .andExpect(status().isNoContent());
 
-    mvc.perform(post("/api/v1/auth/refresh").cookie(session.refreshCookie()))
+    mvc.perform(post("/api/v1/auth/refresh").with(session.cookieAuth()))
       .andExpect(status().isUnauthorized());
   }
 
