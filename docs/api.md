@@ -32,6 +32,8 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 413 | Upload larger than 5 MB |
 | 422 | Valid request that breaks a business rule (end date before start date, following yourself) |
 | 429 | Rate limit exceeded; `Retry-After` says when to retry |
+| 500 | Unexpected error: logged on the server, answered without details |
+| 503 | Media storage unavailable (`storage-unavailable`); safe to retry |
 
 ## Endpoints
 
