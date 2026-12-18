@@ -42,6 +42,7 @@ Runs Checkstyle, every test against a throwaway PostgreSQL container (Testcontai
 | `RecommendationIntegrationTest` | Recommendation rules |
 | `LegacyDataMigrationTest` | V1 → V2 migration of legacy-shaped data |
 | `ArchitectureTest`, `ModularityTest` | Architecture rules |
+| `OpenApiContractTest` | Published contract consumed by the frontend |
 
 ## Configuration
 

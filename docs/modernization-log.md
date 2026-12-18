@@ -38,7 +38,7 @@ Status: ✅ resolved · 🟡 partially resolved · ⏳ planned
 | BUG-06 | Invalid or expired token → 500 | ✅ | Spring Security Resource Server returns 401; `invalidBearerTokenIsUnauthorizedNotServerError` |
 | BUG-07 | Null check after use in refresh | ✅ | Flow rewritten |
 | BUG-10 | Login response had no user `id` | ✅ | `UserAccount` includes `id` |
-| BUG-11 | Frontend called endpoints that did not exist | 🟡 | API redesigned as `/api/v1` with per-user listings; frontend migration tracked in its own repository; posts/follow are new features |
+| BUG-11 | Frontend called endpoints that did not exist | ✅ | API redesigned as `/api/v1`; the frontend now generates its client from the OpenAPI contract, which `OpenApiContractTest` guards. Posts/follow return as new features |
 | BUG-12 | Token expiry used a hard-coded `-03:00` offset | ✅ | `Clock`-based `Instant`s in UTC |
 | BUG-13 | `catch (Exception)` returned empty 400/500 | ✅ | `GlobalExceptionHandler` with Problem Details; rule R7 |
 
