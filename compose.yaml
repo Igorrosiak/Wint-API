@@ -21,11 +21,14 @@ services:
     environment:
       COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: wint-media
       COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
-      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /home/cnb/store
     ports:
       - "${WINT_S3_PORT:-9090}:9090"
     volumes:
-      - media_data:/data
+      # The image runs as "cnb" (uid 1000). Mounted on a folder the image already gives that user,
+      # the new volume inherits its owner; mounted on a new path such as /data it would be root's
+      # and every write would fail.
+      - media_data:/home/cnb
 
   lgtm:
     # Grafana, Prometheus (Mimir), Tempo and Loki in one container, fed over OTLP.
