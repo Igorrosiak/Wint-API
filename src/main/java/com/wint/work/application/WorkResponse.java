@@ -4,6 +4,7 @@ import com.wint.work.domain.Work;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record WorkResponse(
   UUID id,
@@ -11,7 +12,7 @@ public record WorkResponse(
   String role,
   String localization,
   LocalDate startDate,
-  LocalDate endDate,
+  @Nullable LocalDate endDate,
   List<String> tags,
   List<String> occupations
 ) {
