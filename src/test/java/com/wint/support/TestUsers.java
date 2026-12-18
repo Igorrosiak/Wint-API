@@ -1,0 +1,49 @@
+package com.wint.support;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+/** Registers and signs in throwaway users so every test owns its data. */
+public record TestUsers(MockMvc mvc) {
+
+  public static final String PASSWORD = "correct-horse-battery";
+  public static final String REFRESH_COOKIE = "wint_refresh";
+
+  public record Session(UUID id, String username, String email, String accessToken, Cookie refreshCookie) {
+
+    public String bearer() {
+      return "Bearer " + accessToken;
+    }
+  }
+
+  public Session signUp() throws Exception {
+    String username = "user_" + UUID.randomUUID().toString().substring(0, 8);
+    String email = username + "@wint.dev";
+    String body = """
+      {"name":"Test %s","username":"%s","email":"%s","password":"%s","birthDate":"1995-05-20"}
+      """.formatted(username, username, email, PASSWORD);
+    mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON).content(body))
+      .andExpect(status().isCreated());
+    return login(email, username);
+  }
+
+  public Session login(String email, String username) throws Exception {
+    MvcResult result = mvc.perform(post("/api/v1/auth/login")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
+      .andExpect(status().isOk())
+      .andReturn();
+    String json = result.getResponse().getContentAsString();
+    return new Session(
+      UUID.fromString(JsonPath.read(json, "$.user.id")), username, email,
+      JsonPath.read(json, "$.accessToken"), result.getResponse().getCookie(REFRESH_COOKIE)
+    );
+  }
+}

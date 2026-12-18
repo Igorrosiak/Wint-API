@@ -1,0 +1,7 @@
+wint:
+  security:
+    allowed-origins: http://localhost:5173
+    jwt:
+      secret: test-secret-with-at-least-thirty-two-characters
+    refresh-token:
+      cookie-secure: false

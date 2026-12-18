@@ -1,0 +1,57 @@
+package com.wint.user.application;
+
+import com.wint.user.UserAccount;
+import com.wint.user.UserCredentials;
+import com.wint.user.UserDirectory;
+import com.wint.user.UserSummary;
+import com.wint.user.domain.User;
+import com.wint.user.domain.UserRepository;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+@RequiredArgsConstructor
+class UserDirectoryService implements UserDirectory {
+
+  private final UserRepository users;
+  private final UserService userService;
+
+  @Override
+  public boolean exists(UUID userId) {
+    return users.existsById(userId);
+  }
+
+  @Override
+  public UserAccount getAccount(UUID userId) {
+    return UserViews.account(userService.load(userId));
+  }
+
+  @Override
+  public UserCredentials getCredentials(UUID userId) {
+    return credentials(userService.load(userId));
+  }
+
+  @Override
+  public Optional<UserCredentials> findCredentialsByEmail(String email) {
+    return users.findByEmailIgnoreCase(email).map(UserDirectoryService::credentials);
+  }
+
+  @Override
+  public Map<UUID, UserSummary> findSummaries(Collection<UUID> userIds) {
+    return users.findAllById(userIds).stream()
+      .map(UserViews::summary)
+      .collect(Collectors.toMap(UserSummary::id, Function.identity()));
+  }
+
+  private static UserCredentials credentials(User user) {
+    return new UserCredentials(user.getId(), user.getPasswordHash(), user.getRole().name());
+  }
+}
