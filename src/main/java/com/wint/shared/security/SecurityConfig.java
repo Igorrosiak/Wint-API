@@ -26,6 +26,9 @@ class SecurityConfig {
 
   private static final String[] PUBLIC_DOCS = {
     "/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
+    // Errors raised inside the filter chain (a CSRF 403, say) are rendered by /error; if it
+    // required authentication, the client would see a misleading 401 instead.
+    "/error",
   };
 
   private static final RequestMatcher LOGIN = pathPattern(HttpMethod.POST, "/api/v1/auth/login");

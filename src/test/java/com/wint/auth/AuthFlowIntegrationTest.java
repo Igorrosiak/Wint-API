@@ -12,6 +12,7 @@ import com.wint.support.TestUsers;
 import com.wint.support.TestUsers.Session;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 class AuthFlowIntegrationTest extends IntegrationTest {
@@ -58,6 +59,23 @@ class AuthFlowIntegrationTest extends IntegrationTest {
     assertThat(csrf.isHttpOnly()).isFalse();
     assertThat(csrf.getPath()).isEqualTo("/");
     assertThat(csrf.getMaxAge()).isEqualTo(session.refreshCookie().getMaxAge());
+  }
+
+  /** Both cookies must survive as separate Set-Cookie headers: a servlet setHeader would drop one. */
+  @Test
+  void loginAndRefreshSendBothCookiesAsSeparateHeaders() throws Exception {
+    Session session = users().signUp();
+
+    var login = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(session.email(), TestUsers.PASSWORD)))
+      .andReturn().getResponse();
+    var refresh = mvc.perform(post("/api/v1/auth/refresh").with(session.cookieAuth())).andReturn().getResponse();
+
+    for (var response : java.util.List.of(login, refresh)) {
+      assertThat(response.getHeaders(HttpHeaders.SET_COOKIE))
+        .anyMatch(header -> header.startsWith(TestUsers.REFRESH_COOKIE + "="))
+        .anyMatch(header -> header.startsWith(TestUsers.CSRF_COOKIE + "="));
+    }
   }
 
   @Test

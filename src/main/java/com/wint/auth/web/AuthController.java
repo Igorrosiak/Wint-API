@@ -5,6 +5,7 @@ import com.wint.auth.application.AuthSession;
 import com.wint.auth.application.LoginRequest;
 import com.wint.shared.security.SecurityProperties;
 import com.wint.user.UserAccount;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -31,32 +32,37 @@ class AuthController {
   }
 
   @PostMapping("/login")
-  ResponseEntity<TokenResponse> login(@RequestBody @Valid LoginRequest request) {
-    return withSession(authService.login(request));
+  TokenResponse login(@RequestBody @Valid LoginRequest request, HttpServletResponse response) {
+    return withSession(authService.login(request), response);
   }
 
   @PostMapping("/refresh")
-  ResponseEntity<TokenResponse> refresh(@CookieValue(name = "${wint.security.refresh-token.cookie-name}",
-    required = false) String refreshToken) {
-    return withSession(authService.refresh(refreshToken));
+  TokenResponse refresh(@CookieValue(name = "${wint.security.refresh-token.cookie-name}",
+    required = false) String refreshToken, HttpServletResponse response) {
+    return withSession(authService.refresh(refreshToken), response);
   }
 
   @PostMapping("/logout")
   ResponseEntity<Void> logout(@CookieValue(name = "${wint.security.refresh-token.cookie-name}",
-    required = false) String refreshToken) {
+    required = false) String refreshToken, HttpServletResponse response) {
     authService.logout(refreshToken);
-    return ResponseEntity.noContent()
-      .header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO).toString())
-      .build();
+    addCookie(response, refreshCookie("", Duration.ZERO));
+    return ResponseEntity.noContent().build();
   }
 
-  private ResponseEntity<TokenResponse> withSession(AuthSession session) {
-    var body = new TokenResponse(
+  private TokenResponse withSession(AuthSession session, HttpServletResponse response) {
+    addCookie(response, refreshCookie(session.refreshToken(), session.refreshTokenTtl()));
+    return new TokenResponse(
       session.accessToken(), "Bearer", session.accessTokenTtl().toSeconds(), session.user()
     );
-    return ResponseEntity.ok()
-      .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken(), session.refreshTokenTtl()).toString())
-      .body(body);
+  }
+
+  /**
+   * Appends rather than sets: the security filter chain may already have added the CSRF cookie,
+   * and a {@code ResponseEntity} header would replace it.
+   */
+  private static void addCookie(HttpServletResponse response, ResponseCookie cookie) {
+    response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
   }
 
   private ResponseCookie refreshCookie(String value, Duration maxAge) {
