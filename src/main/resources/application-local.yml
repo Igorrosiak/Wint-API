@@ -7,6 +7,9 @@ spring:
       lifecycle-management: start-only
   jpa:
     show-sql: false
+  flyway:
+    # Fictional demo users, posts and follows; never loaded outside the local profile.
+    locations: classpath:db/migration,classpath:db/seed
 
 wint:
   storage:
