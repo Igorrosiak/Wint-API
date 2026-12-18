@@ -1,5 +1,6 @@
 package com.wint.shared.error;
 
+import com.wint.shared.pagination.InvalidCursorException;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,6 +43,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(DataIntegrityViolationException.class)
   ProblemDetail handleIntegrity(DataIntegrityViolationException ex) {
     return problem(HttpStatus.CONFLICT, "conflict", "The request conflicts with existing data");
+  }
+
+  @ExceptionHandler(InvalidCursorException.class)
+  ProblemDetail handleInvalidCursor(InvalidCursorException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "invalid-cursor", ex.getMessage());
   }
 
   @ExceptionHandler(BusinessRuleException.class)
