@@ -15,6 +15,18 @@ services:
       timeout: 3s
       retries: 10
 
+  media:
+    # S3-compatible object storage for local development (profile photos).
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: wint-media
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
+    ports:
+      - "${WINT_S3_PORT:-9090}:9090"
+    volumes:
+      - media_data:/data
+
   lgtm:
     # Grafana, Prometheus (Mimir), Tempo and Loki in one container, fed over OTLP.
     image: grafana/otel-lgtm:0.44.0
@@ -37,3 +49,4 @@ services:
 
 volumes:
   postgres_data:
+  media_data:

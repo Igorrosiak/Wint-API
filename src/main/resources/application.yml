@@ -18,6 +18,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Photos are re-encoded to at most 400x400; this only caps what reaches the decoder.
+      max-file-size: 5MB
+      max-request-size: 5MB
   docker:
     compose:
       enabled: false
@@ -52,6 +57,19 @@ wint:
         capacity: 30
         period: 10m
         key: user
+      - name: avatar
+        method: PUT
+        path: /api/v1/users/me/avatar
+        capacity: 10
+        period: 1h
+        key: user
+  storage:
+    bucket: ${STORAGE_BUCKET:wint-media}
+    region: ${STORAGE_REGION:us-east-1}
+    endpoint: ${STORAGE_ENDPOINT:}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
+    path-style-access: ${STORAGE_PATH_STYLE:false}
   security:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
     jwt:

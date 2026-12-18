@@ -10,6 +10,7 @@ public record UserProfile(
   String name,
   String username,
   @Nullable String presentation,
-  SocialLinksView links
+  SocialLinksView links,
+  @Nullable String avatarUrl
 ) {
 }

@@ -12,6 +12,7 @@ public record UserAccount(
   String email,
   @Nullable LocalDate birthDate,
   @Nullable String presentation,
-  SocialLinksView links
+  SocialLinksView links,
+  @Nullable String avatarUrl
 ) {
 }

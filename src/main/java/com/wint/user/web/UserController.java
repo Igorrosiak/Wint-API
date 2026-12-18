@@ -3,18 +3,21 @@ package com.wint.user.web;
 import com.wint.shared.security.CurrentUserId;
 import com.wint.user.UserAccount;
 import com.wint.user.UserDirectory;
+import com.wint.user.application.AvatarService;
 import com.wint.user.application.ChangePasswordRequest;
 import com.wint.user.application.RegisterUserRequest;
 import com.wint.user.application.UpdateProfileRequest;
 import com.wint.user.application.UserProfile;
 import com.wint.user.application.UserService;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,8 +26,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -33,6 +38,7 @@ class UserController {
 
   private final UserService userService;
   private final UserDirectory userDirectory;
+  private final AvatarService avatarService;
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -67,6 +73,17 @@ class UserController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void changePassword(@CurrentUserId UUID userId, @RequestBody @Valid ChangePasswordRequest request) {
     userService.changePassword(userId, request);
+  }
+
+  /** JPEG or PNG; cropped to a square, resized and re-encoded server-side. */
+  @PutMapping(path = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  UserAccount changeAvatar(@CurrentUserId UUID userId, @RequestPart("file") MultipartFile file) throws IOException {
+    return avatarService.change(userId, file.getBytes());
+  }
+
+  @DeleteMapping("/me/avatar")
+  UserAccount removeAvatar(@CurrentUserId UUID userId) {
+    return avatarService.remove(userId);
   }
 
   @DeleteMapping("/me")

@@ -9,6 +9,12 @@ spring:
     show-sql: false
 
 wint:
+  storage:
+    # The `media` service of compose.yaml (S3Mock).
+    endpoint: http://localhost:${WINT_S3_PORT:9090}
+    access-key: local
+    secret-key: local
+    path-style-access: true
   security:
     jwt:
       secret: local-development-secret-change-me-0123456789

@@ -24,6 +24,7 @@ public class UserService {
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher events;
+  private final AvatarCleanup avatarCleanup;
 
   public UserAccount register(RegisterUserRequest request) {
     if (users.existsByEmailIgnoreCase(request.email())) {
@@ -68,7 +69,11 @@ public class UserService {
   }
 
   public void delete(UUID userId) {
-    users.delete(load(userId));
+    User user = load(userId);
+    users.delete(user);
+    if (user.getAvatarKey() != null) {
+      avatarCleanup.deleteAfterCommit(user.getAvatarKey());
+    }
   }
 
   User load(UUID userId) {
