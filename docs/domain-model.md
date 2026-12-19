@@ -11,6 +11,13 @@ erDiagram
     USERS ||--o{ RECOMMENDATIONS : "receives (recipient_id)"
     USERS ||--o{ RECOMMENDATIONS : "writes (author_id)"
     USERS ||--o{ REFRESH_TOKENS : has
+    USERS ||--o{ FOLLOWS : "follows (follower_id)"
+    USERS ||--o{ FOLLOWS : "is followed (followee_id)"
+    USERS ||--o{ POSTS : writes
+    POSTS ||--o{ POST_LIKES : receives
+    USERS ||--o{ POST_LIKES : gives
+    POSTS ||--o{ COMMENTS : has
+    USERS ||--o{ COMMENTS : writes
 
     USERS {
         uuid id PK
@@ -26,6 +33,7 @@ erDiagram
         varchar instagram_link
         varchar facebook_link
         varchar twitter_link
+        varchar avatar_key "object-storage key, optional"
     }
     SKILLS {
         uuid id PK
@@ -75,7 +83,32 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at
     }
+    FOLLOWS {
+        uuid id PK "UUIDv7, the list cursor"
+        uuid follower_id FK
+        uuid followee_id FK
+    }
+    POSTS {
+        uuid id PK "UUIDv7, the feed cursor"
+        uuid author_id FK
+        varchar content "up to 3000 characters"
+        timestamptz edited_at "optional"
+        int like_count "kept by trigger"
+        int comment_count "kept by trigger"
+    }
+    POST_LIKES {
+        uuid post_id PK
+        uuid user_id PK
+    }
+    COMMENTS {
+        uuid id PK
+        uuid post_id FK
+        uuid author_id FK
+        varchar content "up to 1000 characters"
+    }
 ```
+
+`rate_limit_buckets` (Bucket4j state, keyed by rule and client) is infrastructure and has no relationships.
 
 Every business table also has `created_at`, `updated_at` and `version` (optimistic locking). Every foreign key to `users` is `ON DELETE CASCADE`, so deleting an account removes everything it owns.
 
@@ -90,6 +123,10 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | One recommendation per author → recipient pair | service → 409, plus `uq_recommendations_author_recipient` |
 | Only the author edits a recommendation; author or recipient deletes it | `RecommendationService` |
 | A refresh token is used once; reuse revokes its family | `RefreshTokenService.rotate` |
+| Users cannot follow themselves; a pair is followed once | service → 422, plus `ck_follows_not_self` and `uq_follows_pair` |
+| A user likes a post at most once | `post_likes` primary key; `ON CONFLICT DO NOTHING` makes likes idempotent |
+| Like and comment counters match their rows, cascades included | triggers `trg_post_likes_count`, `trg_comments_count` ([ADR-0006](adr/0006-counters-maintained-by-triggers.md)) |
+| Only the author edits or deletes a post; a comment is deleted by its author or the post's author | `PostService`, `CommentService` |
 
 ## Migrations
 
@@ -97,5 +134,11 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 |---|---|
 | `V1__legacy_schema` | The schema the legacy app produced with `ddl-auto=update`. Existing databases are **baselined** at V1 and skip it |
 | `V2__modernize_schema` | Converts legacy data: free-text dates (ISO and `DD/MM/YYYY`) to `date`, ordinal role to text, free-text recommendation authors to foreign keys; adds cascades, indexes, audit columns and the `refresh_tokens` table |
+
+| `V3__rate_limit_buckets` | Token-bucket state for rate limiting |
+| `V4__follows` | The follow graph |
+| `V5__posts` | Posts, likes, comments and their counter triggers |
+| `V6__user_avatars` | Profile photo key |
+| `db/seed/R__local_demo_data` | Demo data, loaded **only** by the `local` profile |
 
 `LegacyDataMigrationTest` seeds rows in the legacy format and asserts the V2 conversion.

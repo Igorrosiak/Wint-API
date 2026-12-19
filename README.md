@@ -6,12 +6,13 @@ REST API for **Wint**, a social network where tech professionals publish their p
 
 > **A legacy modernization case study.** Wint started in 2022 as a course project. In 2026 I treated it like an inherited production system: catalogued every issue, proved the critical bugs with tests *before* touching them, then moved it to a modular architecture with rules the build enforces. The original code is preserved at tag [`legacy-baseline`](../../tree/legacy-baseline); the [modernization log](docs/modernization-log.md) maps each problem to its fix.
 
-**Stack:** Java 25 · Spring Boot 4.2 · Spring Security (OAuth2 Resource Server) · JPA/Hibernate · PostgreSQL · Flyway · Spring Modulith · Testcontainers · ArchUnit · GitHub Actions
+**Stack:** Java 25 · Spring Boot 4.2 · Spring Security (OAuth2 Resource Server) · JPA/Hibernate · PostgreSQL · Flyway · Spring Modulith · OpenTelemetry · Testcontainers · ArchUnit · GitHub Actions
 
 ## Highlights
 
 - **Modular monolith** with boundaries verified on every build ([architecture](docs/architecture.md), [ADR-0001](docs/adr/0001-modular-monolith.md))
 - **Stateless auth**: short-lived JWTs and rotating refresh tokens with reuse detection ([authentication](docs/authentication.md))
+- **Social features built to scale**: feed with keyset pagination, trigger-maintained counters, rate limits shared across instances, media in object storage ([ADR-0005](docs/adr/0005-feed-and-keyset-pagination.md) to [0008](docs/adr/0008-object-storage-for-media.md))
 - **Zero-touch upgrade of legacy databases**: Flyway baseline plus in-place data migration, tested with legacy-shaped data ([ADR-0004](docs/adr/0004-baseline-legacy-schema.md))
 - **Quality gates that fail the build**: no god files, layering, module boundaries, ≥ 80% coverage ([rules](docs/architecture-rules.md))
 
@@ -21,6 +22,6 @@ REST API for **Wint**, a social network where tech professionals publish their p
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local   # needs JDK 25 + Docker
 ```
 
-API docs at http://localhost:8080/swagger-ui.html. Testing and configuration: [local development](docs/local-development.md).
+Starts PostgreSQL and object storage with demo data (sign in as `demo@wint.dev` / `wint-demo-2026`). API docs at http://localhost:8080/swagger-ui.html; testing, observability and configuration in [local development](docs/local-development.md).
 
 Frontend: [Wint-Frontend](https://github.com/Igorrosiak/Wint-Frontend)

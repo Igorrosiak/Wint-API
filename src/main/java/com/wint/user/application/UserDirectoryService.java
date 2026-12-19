@@ -7,12 +7,14 @@ import com.wint.user.UserSummary;
 import com.wint.user.domain.User;
 import com.wint.user.domain.UserRepository;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +51,11 @@ class UserDirectoryService implements UserDirectory {
     return users.findAllById(userIds).stream()
       .map(UserViews::summary)
       .collect(Collectors.toMap(UserSummary::id, Function.identity()));
+  }
+
+  @Override
+  public List<UserSummary> findNewest(int limit) {
+    return users.findAllByOrderByCreatedAtDesc(Limit.of(limit)).stream().map(UserViews::summary).toList();
   }
 
   private static UserCredentials credentials(User user) {

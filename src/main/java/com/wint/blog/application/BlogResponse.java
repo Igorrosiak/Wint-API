@@ -3,6 +3,7 @@ package com.wint.blog.application;
 import com.wint.blog.domain.Blog;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record BlogResponse(
   UUID id,
@@ -10,7 +11,7 @@ public record BlogResponse(
   String title,
   String description,
   String content,
-  String image,
+  @Nullable String image,
   Instant publishedAt
 ) {
 

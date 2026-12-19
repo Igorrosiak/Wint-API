@@ -14,7 +14,7 @@ Every rule runs in `./mvnw verify`, locally and in CI. A pull request that break
 | R8 | Line coverage ≥ 80% | Refactoring needs a safety net; the current suite sits around 96% | JaCoCo `check` |
 | R9 | Placement and naming: `*Controller` in `web`, `@Service` in `application`, `@Entity` in `domain` | Anyone can find anything | ArchUnit |
 | R10 | No `System.out`, no `java.util.logging` | One logging pipeline | Checkstyle + ArchUnit |
-| R11 | The published OpenAPI contract has no internal parameters, and response fields are marked required | The frontend generates its client from this contract | `OpenApiContractTest` |
+| R11 | The published OpenAPI contract has no internal parameters, response fields are marked required, and nullable fields (JSpecify `@Nullable`) are published as nullable | The frontend generates its client from this contract | `OpenApiContractTest` |
 
 ## Running a single gate
 

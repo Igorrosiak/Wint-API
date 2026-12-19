@@ -1,0 +1,94 @@
+package com.wint.network.application;
+
+import com.wint.network.domain.Follow;
+import com.wint.network.domain.FollowRepository;
+import com.wint.shared.error.BusinessRuleException;
+import com.wint.shared.error.NotFoundException;
+import com.wint.shared.pagination.CursorPage;
+import com.wint.shared.pagination.CursorRequest;
+import com.wint.user.UserDirectory;
+import com.wint.user.UserSummary;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class NetworkService {
+
+  private final FollowRepository follows;
+  private final UserDirectory users;
+  private final Counter followsCreated;
+
+  public NetworkService(FollowRepository follows, UserDirectory users, MeterRegistry meters) {
+    this.follows = follows;
+    this.users = users;
+    this.followsCreated = meters.counter("wint.follows.created");
+  }
+
+  /** Idempotent: following someone twice is not an error. */
+  public void follow(UUID followerId, UUID followeeId) {
+    if (followerId.equals(followeeId)) {
+      throw new BusinessRuleException("You cannot follow yourself");
+    }
+    if (!users.exists(followeeId)) {
+      throw NotFoundException.of("User", followeeId);
+    }
+    if (!follows.existsByFollowerIdAndFolloweeId(followerId, followeeId)) {
+      follows.save(Follow.of(followerId, followeeId));
+      followsCreated.increment();
+    }
+  }
+
+  public void unfollow(UUID followerId, UUID followeeId) {
+    follows.unfollow(followerId, followeeId);
+  }
+
+  @Transactional(readOnly = true)
+  public FollowStats stats(UUID userId, @Nullable UUID currentUserId) {
+    boolean followedByMe = currentUserId != null && follows.existsByFollowerIdAndFolloweeId(currentUserId, userId);
+    return new FollowStats(follows.countByFolloweeId(userId), follows.countByFollowerId(userId), followedByMe);
+  }
+
+  @Transactional(readOnly = true)
+  public CursorPage<UserSummary> followers(UUID userId, CursorRequest page) {
+    var rows = follows.findByFolloweeIdAndIdLessThanOrderByIdDesc(userId, page.before(), page.fetchSize());
+    return CursorPage.of(rows, page, Follow::getId, found -> summaries(found, Follow::getFollowerId));
+  }
+
+  @Transactional(readOnly = true)
+  public CursorPage<UserSummary> following(UUID userId, CursorRequest page) {
+    var rows = follows.findByFollowerIdAndIdLessThanOrderByIdDesc(userId, page.before(), page.fetchSize());
+    return CursorPage.of(rows, page, Follow::getId, found -> summaries(found, Follow::getFolloweeId));
+  }
+
+  /** Ranked suggestions, topped up with the newest members while the network is still small. */
+  @Transactional(readOnly = true)
+  public List<UserSummary> suggestions(UUID userId, int limit) {
+    List<UUID> ranked = follows.suggestFor(userId, limit);
+    Set<UUID> excluded = new HashSet<>(follows.findFolloweeIds(userId));
+    excluded.add(userId);
+    excluded.addAll(ranked);
+    Map<UUID, UserSummary> summaries = users.findSummaries(ranked);
+    Stream<UserSummary> rankedUsers = ranked.stream().map(summaries::get).filter(Objects::nonNull);
+    Stream<UserSummary> newest = users.findNewest(limit + excluded.size()).stream()
+      .filter(user -> !excluded.contains(user.id()));
+    return Stream.concat(rankedUsers, newest).limit(limit).toList();
+  }
+
+  private List<UserSummary> summaries(List<Follow> rows, Function<Follow, UUID> userOf) {
+    List<UUID> ids = rows.stream().map(userOf).toList();
+    Map<UUID, UserSummary> found = users.findSummaries(ids);
+    return ids.stream().map(found::get).filter(Objects::nonNull).toList();
+  }
+}

@@ -1,7 +1,9 @@
 package com.wint.user.domain;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +19,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
   boolean existsByEmailIgnoreCase(String email);
 
   boolean existsByUsernameIgnoreCase(String username);
+
+  List<User> findAllByOrderByCreatedAtDesc(Limit limit);
 
   @Query("""
     select u from User u

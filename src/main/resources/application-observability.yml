@@ -1,0 +1,22 @@
+# Local observability: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local,observability`
+# Starts Grafana's LGTM stack (compose profile "observability"); Spring Boot detects it and sends
+# metrics and traces over OTLP. Grafana: http://localhost:3000
+spring:
+  docker:
+    compose:
+      profiles:
+        active: observability
+      # By default Boot skips "compose up" when any service already runs (say, PostgreSQL from a
+      # plain local run), and the LGTM stack would never start. "up" is idempotent, so always run it.
+      start:
+        skip: never
+
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        step: 10s
+  tracing:
+    sampling:
+      probability: 1.0

@@ -7,7 +7,9 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 - Base path `/api/v1`. Plural resource names; no trailing slashes.
 - JSON in and out. Dates are ISO-8601 (`2024-03-01`, `2024-03-01T12:00:00Z`).
 - Ids are UUIDv7.
-- Lists that can grow without bound are paginated (`?page=0&size=20&sort=name`) and return `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`.
+- Social lists use cursor pagination: `?cursor=&limit=` (limit 1–50, default 20) returns `{ "items": [...], "nextCursor": "..." }`; send `nextCursor` back as `cursor` for the next page; it is `null` on the last page. Cursors are opaque.
+- User search uses page numbers (`?page=0&size=20&sort=name`) and returns `{ "content": [...], "page": {...} }`.
+- Fields that can be `null` are declared nullable in the OpenAPI document.
 - Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details:
 
 ```json
@@ -27,7 +29,11 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 403 | Authenticated, but not allowed to change this resource |
 | 404 | Resource does not exist |
 | 409 | Conflicts with existing data (duplicate email, second recommendation) |
-| 422 | Valid request that breaks a business rule (end date before start date) |
+| 413 | Upload larger than 5 MB |
+| 422 | Valid request that breaks a business rule (end date before start date, following yourself) |
+| 429 | Rate limit exceeded; `Retry-After` says when to retry |
+| 500 | Unexpected error: logged on the server, answered without details |
+| 503 | Media storage unavailable (`storage-unavailable`); safe to retry |
 
 ## Endpoints
 
@@ -51,7 +57,38 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔒 | GET | `/users/me` | Own account |
 | 🔒 | PUT | `/users/me` | `{name, presentation?, links?: {github, linkedin, instagram, facebook, twitter}}` |
 | 🔒 | PUT | `/users/me/password` | `{currentPassword, newPassword}`; signs out other sessions |
+| 🔒 | PUT | `/users/me/avatar` | `multipart/form-data` with `file` (JPEG or PNG, ≤ 5 MB) → account with `avatarUrl` |
+| 🔒 | DELETE | `/users/me/avatar` | Removes the photo |
 | 🔒 | DELETE | `/users/me` | Deletes the account and everything it owns |
+| 🔓 | GET | `/media/avatars/...` | Photo bytes (`avatarUrl` points here); cached for a year |
+
+### Network
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔒 | PUT | `/users/me/following/{userId}` | Follow (idempotent) |
+| 🔒 | DELETE | `/users/me/following/{userId}` | Unfollow (idempotent) |
+| 🔓 | GET | `/users/{userId}/follow-stats` | `{followers, following, followedByMe}` |
+| 🔓 | GET | `/users/{userId}/followers?cursor=&limit=` | Newest followers first |
+| 🔓 | GET | `/users/{userId}/following?cursor=&limit=` | |
+| 🔒 | GET | `/users/me/suggestions?limit=` | Who to follow: friends of friends first |
+
+### Posts
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔒 | GET | `/feed?cursor=&limit=` | Own posts and those of followed users, newest first |
+| 🔓 | GET | `/posts?cursor=&limit=` | Explore: everyone's posts |
+| 🔓 | GET | `/users/{userId}/posts?cursor=&limit=` | |
+| 🔓 | GET | `/posts/{id}` | `{id, author, content, createdAt, editedAt, likeCount, commentCount, likedByMe}` |
+| 🔒 | POST | `/posts` | `{content}` (≤ 3000 characters) |
+| 🔒 | PUT / DELETE | `/posts/{id}` | Author only |
+| 🔒 | PUT / DELETE | `/posts/{id}/like` | Idempotent; returns `{postId, likeCount, likedByMe}` |
+| 🔓 | GET | `/posts/{id}/comments?cursor=&limit=` | Newest first |
+| 🔒 | POST | `/posts/{id}/comments` | `{content}` (≤ 1000 characters) |
+| 🔒 | DELETE | `/comments/{id}` | The comment's author or the post's author |
+
+Public reads are personalized (`likedByMe`, `followedByMe`) when an access token is sent.
 
 ### Profile sections
 

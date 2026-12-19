@@ -9,9 +9,11 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Entity
@@ -44,6 +46,10 @@ public class User extends BaseEntity {
   @Embedded
   private SocialLinks links;
 
+  /** Object-storage key of the profile photo; a new upload always gets a new key. */
+  @Column(name = "avatar_key", length = 200)
+  private @Nullable String avatarKey;
+
   public static User register(String name, String username, String email, String passwordHash, LocalDate birthDate) {
     User user = new User();
     user.name = name;
@@ -64,6 +70,13 @@ public class User extends BaseEntity {
 
   public void changePassword(String passwordHash) {
     this.passwordHash = passwordHash;
+  }
+
+  /** Returns the key of the photo being replaced, if any, so its object can be deleted. */
+  public Optional<String> changeAvatar(@Nullable String newKey) {
+    Optional<String> previous = Optional.ofNullable(avatarKey);
+    avatarKey = newKey;
+    return previous;
   }
 
   public SocialLinks getLinks() {

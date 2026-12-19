@@ -18,11 +18,58 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Photos are re-encoded to at most 400x400; this only caps what reaches the decoder.
+      max-file-size: 5MB
+      max-request-size: 5MB
   docker:
     compose:
       enabled: false
 
+server:
+  # Trust X-Forwarded-* only from private-network proxies (Tomcat's RemoteIpValve defaults), so
+  # rate limits see the real client address behind nginx or a load balancer.
+  forward-headers-strategy: native
+
 wint:
+  rate-limit:
+    enabled: true
+    rules:
+      - name: login
+        method: POST
+        path: /api/v1/auth/login
+        capacity: 10
+        period: 5m
+      - name: register
+        method: POST
+        path: /api/v1/users
+        capacity: 5
+        period: 1h
+      - name: refresh
+        method: POST
+        path: /api/v1/auth/refresh
+        capacity: 30
+        period: 1m
+      - name: publish
+        method: POST
+        path: /api/v1/posts/**
+        capacity: 30
+        period: 10m
+        key: user
+      - name: avatar
+        method: PUT
+        path: /api/v1/users/me/avatar
+        capacity: 10
+        period: 1h
+        key: user
+  storage:
+    bucket: ${STORAGE_BUCKET:wint-media}
+    region: ${STORAGE_REGION:us-east-1}
+    endpoint: ${STORAGE_ENDPOINT:}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
+    path-style-access: ${STORAGE_PATH_STYLE:false}
   security:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
     jwt:
@@ -43,6 +90,18 @@ management:
     health:
       probes:
         enabled: true
+  # Metrics and traces leave the process only when an OTLP backend is configured: the
+  # `observability` profile (application-observability.yml) or OTEL/management env vars.
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_METRICS_ENABLED:false}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  observations:
+    annotations:
+      enabled: true
 
 springdoc:
   swagger-ui:

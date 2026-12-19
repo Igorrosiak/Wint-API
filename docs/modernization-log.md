@@ -22,7 +22,7 @@ Status: ✅ resolved · 🟡 partially resolved · ⏳ planned
 | SEC-05 | Refresh endpoint accepted access tokens | ✅ | Refresh tokens are opaque and looked up by hash; `refreshRejectsAnAccessToken` |
 | SEC-06 | Refresh token sent in the URL | ✅ | `HttpOnly` cookie scoped to `/api/v1/auth` |
 | SEC-07 | Insecure defaults for the JWT secret and DB password | ✅ | No defaults outside the `local` profile; the secret is validated at startup (≥ 256 bits) |
-| SEC-09 | No rate limiting on login/registration | ⏳ | Planned (Bucket4j) |
+| SEC-09 | No rate limiting on login/registration | ✅ | Token buckets per endpoint (login, registration, refresh, publishing, uploads) shared by every instance through PostgreSQL; 429 with `Retry-After`; `RateLimitIntegrationTest` |
 | SEC-10 | No rotation, revocation or logout | ✅ | Rotation with reuse detection, logout, revocation on password change; see [authentication](authentication.md) |
 | SEC-11 | *Found in the modernization PR by CodeQL:* CSRF protection was disabled, yet refresh and logout are authenticated by a cookie | ✅ | Double-submit CSRF token scoped to the cookie-authenticated endpoints; bearer requests unaffected; `cookieAuthenticatedRequestsWithoutTheCsrfHeaderAreForbidden` |
 | — | User enumeration through login timing | ✅ | Unknown emails still run a password check; same message for both cases |
@@ -51,10 +51,10 @@ Status: ✅ resolved · 🟡 partially resolved · ⏳ planned
 | ARCH-02 | Entities used as API contracts | ✅ | Request/response records; rule R4 |
 | ARCH-03 | In-memory token store blocked horizontal scaling | ✅ | Refresh tokens in PostgreSQL; the API is stateless |
 | ARCH-04 | `ddl-auto=update`, no migrations | ✅ | Flyway with legacy baseline (V1) and data migration (V2) |
-| ARCH-05 | No pagination | 🟡 | User search is paginated; per-user sections are bounded lists |
+| ARCH-05 | No pagination | ✅ | Keyset cursors for every unbounded social list (feed, posts, comments, followers); page numbers for user search |
 | ARCH-06 | Dates as free text | ✅ | `date` / `timestamptz` columns; legacy formats migrated |
 | ARCH-07 | Recommendation author as free text | ✅ | `author_id` foreign key |
 | ARCH-08 | Field injection | ✅ | Constructor injection; rule R6 |
 | ARCH-09 | CORS configured twice, hard-coded | ✅ | Single configuration from `CORS_ALLOWED_ORIGINS` |
 | ARCH-10 | Capitalized, misspelled packages (`Entitys`) | ✅ | `com.wint.<module>.{web,application,domain}` |
-| ARCH-12 | Almost no tests, no CI | ✅ | 64 integration/architecture tests, ~96% line coverage, GitHub Actions + CodeQL + Dependabot |
+| ARCH-12 | Almost no tests, no CI | ✅ | 99 integration, unit and architecture tests, ~95% line coverage, GitHub Actions + CodeQL + Dependabot |

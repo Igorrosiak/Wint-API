@@ -2,6 +2,7 @@ package com.wint.user;
 
 import java.time.LocalDate;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** The authenticated user's own view of their account, including private fields. */
 public record UserAccount(
@@ -9,8 +10,9 @@ public record UserAccount(
   String name,
   String username,
   String email,
-  LocalDate birthDate,
-  String presentation,
-  SocialLinksView links
+  @Nullable LocalDate birthDate,
+  @Nullable String presentation,
+  SocialLinksView links,
+  @Nullable String avatarUrl
 ) {
 }

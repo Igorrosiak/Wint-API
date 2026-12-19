@@ -1,10 +1,12 @@
 package com.wint.user;
 
+import org.jspecify.annotations.Nullable;
+
 public record SocialLinksView(
-  String github,
-  String linkedin,
-  String instagram,
-  String facebook,
-  String twitter
+  @Nullable String github,
+  @Nullable String linkedin,
+  @Nullable String instagram,
+  @Nullable String facebook,
+  @Nullable String twitter
 ) {
 }

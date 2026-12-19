@@ -1,6 +1,7 @@
 package com.wint.user;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,4 +18,7 @@ public interface UserDirectory {
   Optional<UserCredentials> findCredentialsByEmail(String email);
 
   Map<UUID, UserSummary> findSummaries(Collection<UUID> userIds);
+
+  /** The most recently registered users, newest first. */
+  List<UserSummary> findNewest(int limit);
 }
