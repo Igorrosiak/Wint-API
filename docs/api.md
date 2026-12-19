@@ -57,7 +57,7 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔓 | POST | `/users` | Register `{name, username, email, password, birthDate?}`; emails a verification link |
 | 🔓 | GET | `/users?q=&page=&size=` | Search by name or username |
 | 🔓 | GET | `/users/{username}` | Public profile (no email, birth date or credentials) |
-| 🔒 | GET | `/users/me` | Own account, with `emailVerified` |
+| 🔒 | GET | `/users/me` | Own account, with `emailVerified` and `role` |
 | 🔒 | POST | `/users/me/email-verification` | Sends a new verification link (`202`); `422` if already verified |
 | 🔒 | PUT | `/users/me` | `{name, presentation?, links?: {github, linkedin, instagram, facebook, twitter}}` |
 | 🔒 | PUT | `/users/me/password` | `{currentPassword, newPassword}`; signs out other sessions |
@@ -93,6 +93,19 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔒 | DELETE | `/comments/{id}` | The comment's author or the post's author |
 
 Public reads are personalized (`likedByMe`, `followedByMe`) when an access token is sent.
+
+### Moderation
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔒 | PUT | `/users/me/blocks/{userId}` | Blocks a user (idempotent): hides both sides from each other and ends their follows |
+| 🔒 | DELETE | `/users/me/blocks/{userId}` | Unblocks |
+| 🔒 | GET | `/users/me/blocks?cursor=&limit=` | The users you blocked |
+| 🔒 | POST | `/posts/{id}/report`, `/comments/{id}/report`, `/users/{userId}/report` | `{reason: SPAM\|HARASSMENT\|HATE\|MISINFORMATION\|INAPPROPRIATE\|OTHER, details?}` → `202`; once per item |
+| 🛡️ | GET | `/admin/reports?cursor=&limit=` | Open reports, newest first, with `openReportsOnTarget` and the reported text |
+| 🛡️ | PUT | `/admin/reports/{id}` | `{verdict: DISMISS\|REMOVE}`: resolves every open report on the item; REMOVE deletes the post or comment |
+
+🛡️ requires the `ADMIN` role.
 
 ### Notifications and live events
 
