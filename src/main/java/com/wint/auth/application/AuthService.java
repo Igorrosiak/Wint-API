@@ -28,7 +28,7 @@ public class AuthService {
     String hash = credentials == null ? dummyHash() : credentials.passwordHash();
     boolean matches = passwordEncoder.matches(request.password(), hash);
     if (credentials == null || !matches) {
-      throw new UnauthorizedException("Invalid email or password");
+      throw new UnauthorizedException("auth.bad-credentials", "Invalid email or password");
     }
     return sessionFor(credentials, refreshTokens.issueNewFamily(credentials.userId()));
   }
@@ -36,7 +36,7 @@ public class AuthService {
   @Transactional(noRollbackFor = UnauthorizedException.class)
   public AuthSession refresh(String refreshToken) {
     if (refreshToken == null || refreshToken.isBlank()) {
-      throw new UnauthorizedException("Missing refresh token");
+      throw new UnauthorizedException("auth.refresh-missing", "Missing refresh token");
     }
     RefreshTokenService.Issued rotated = refreshTokens.rotate(refreshToken);
     return sessionFor(users.getCredentials(rotated.userId()), rotated);

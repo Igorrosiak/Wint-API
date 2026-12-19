@@ -1,5 +1,6 @@
 package com.wint.network.application;
 
+import com.wint.network.UserFollowed;
 import com.wint.network.domain.Follow;
 import com.wint.network.domain.FollowRepository;
 import com.wint.shared.error.BusinessRuleException;
@@ -19,6 +20,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +30,12 @@ public class NetworkService {
 
   private final FollowRepository follows;
   private final UserDirectory users;
+  private final ApplicationEventPublisher events;
   private final Counter followsCreated;
 
-  public NetworkService(FollowRepository follows, UserDirectory users, MeterRegistry meters) {
+  public NetworkService(FollowRepository follows, UserDirectory users, ApplicationEventPublisher events,
+    MeterRegistry meters) {
+    this.events = events;
     this.follows = follows;
     this.users = users;
     this.followsCreated = meters.counter("wint.follows.created");
@@ -39,7 +44,7 @@ public class NetworkService {
   /** Idempotent: following someone twice is not an error. */
   public void follow(UUID followerId, UUID followeeId) {
     if (followerId.equals(followeeId)) {
-      throw new BusinessRuleException("You cannot follow yourself");
+      throw new BusinessRuleException("follow.self", "You cannot follow yourself");
     }
     if (!users.exists(followeeId)) {
       throw NotFoundException.of("User", followeeId);
@@ -47,6 +52,7 @@ public class NetworkService {
     if (!follows.existsByFollowerIdAndFolloweeId(followerId, followeeId)) {
       follows.save(Follow.of(followerId, followeeId));
       followsCreated.increment();
+      events.publishEvent(new UserFollowed(followerId, followeeId));
     }
   }
 

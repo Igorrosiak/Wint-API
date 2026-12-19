@@ -1,5 +1,6 @@
 package com.wint.network.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
@@ -19,6 +20,9 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
   long countByFolloweeId(UUID followeeId);
 
   long countByFollowerId(UUID followerId);
+
+  @Query("select f.followerId from Follow f where f.followeeId = :followeeId and f.followerId in :candidates")
+  List<UUID> findFollowersAmong(@Param("followeeId") UUID followeeId, @Param("candidates") Collection<UUID> candidates);
 
   @Query("select f.followeeId from Follow f where f.followerId = :followerId")
   List<UUID> findFolloweeIds(@Param("followerId") UUID followerId);

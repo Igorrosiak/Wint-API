@@ -1,6 +1,7 @@
 package com.wint.shared.storage;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.ResponseBytes;
@@ -40,6 +41,15 @@ final class S3ObjectStorage implements ObjectStorage {
   @Override
   public void delete(String key) {
     call("delete", key, () -> s3.deleteObject(request -> request.bucket(bucket).key(key)));
+  }
+
+  @Override
+  public void forEach(String prefix, Consumer<ObjectSummary> action) {
+    call("list", prefix, () -> {
+      s3.listObjectsV2Paginator(request -> request.bucket(bucket).prefix(prefix)).contents()
+        .forEach(object -> action.accept(new ObjectSummary(object.key(), object.lastModified())));
+      return null;
+    });
   }
 
   /** Keeps the AWS SDK's exceptions inside this class: callers only see the storage abstraction. */

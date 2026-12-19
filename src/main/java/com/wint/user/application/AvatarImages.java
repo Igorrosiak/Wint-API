@@ -44,27 +44,27 @@ class AvatarImages {
     if (startsWith(upload, PNG)) {
       return "png";
     }
-    throw new BusinessRuleException("Upload a JPEG or PNG image");
+    throw new BusinessRuleException("avatar.unsupported-type", "Upload a JPEG or PNG image");
   }
 
   private static BufferedImage decode(byte[] upload) {
     try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(upload))) {
       var readers = ImageIO.getImageReaders(input);
       if (!readers.hasNext()) {
-        throw new BusinessRuleException("The image could not be read");
+        throw new BusinessRuleException("avatar.unreadable", "The image could not be read");
       }
       ImageReader reader = readers.next();
       try {
         reader.setInput(input, true, true);
         if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_SOURCE_PIXELS) {
-          throw new BusinessRuleException("The image is too large");
+          throw new BusinessRuleException("avatar.too-large", "The image is too large");
         }
         return reader.read(0);
       } finally {
         reader.dispose();
       }
     } catch (IOException ex) {
-      throw new BusinessRuleException("The image could not be read");
+      throw new BusinessRuleException("avatar.unreadable", "The image could not be read");
     }
   }
 

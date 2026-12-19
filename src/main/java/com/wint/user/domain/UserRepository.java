@@ -1,7 +1,9 @@
 package com.wint.user.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
@@ -28,4 +30,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
        or lower(u.username) like lower(concat('%', :query, '%'))
     """)
   Page<User> search(@Param("query") String query, Pageable pageable);
+
+  @Query("select u.avatarKey from User u where u.avatarKey in :keys")
+  Set<String> findAvatarKeysIn(@Param("keys") Collection<String> keys);
 }

@@ -4,6 +4,7 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
 
 import com.wint.shared.error.ProblemResponseWriter;
 import com.wint.shared.ratelimit.RateLimitFilter;
+import jakarta.servlet.DispatcherType;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
@@ -72,6 +73,9 @@ class SecurityConfig {
       .cors(Customizer.withDefaults())
       .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .authorizeHttpRequests(authorize -> authorize
+        // The async dispatch that ends a live stream re-enters the chain without the bearer token;
+        // the request was authorized when it started.
+        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
         .requestMatchers(PUBLIC_DOCS).permitAll()
         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**", "/api/v1/users").permitAll()
         .requestMatchers(HttpMethod.GET, "/api/v1/users/me/**").authenticated()

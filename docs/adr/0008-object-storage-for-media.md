@@ -17,5 +17,5 @@ Users upload profile photos. Keeping binaries in PostgreSQL bloats backups and p
 ## Consequences
 
 - The database stays small and the API keeps no files.
-- An upload that fails after the object is written leaves an orphaned object; a periodic sweep of unreferenced keys is the follow-up if this ever matters.
+- An upload that fails after the object is written, or a failed delete of a replaced photo, leaves an orphaned object. `AvatarJanitor` sweeps them daily: objects older than 24 hours that no profile references are deleted (metric `wint.avatars.orphans.deleted`).
 - **Scaling path:** serve media from the bucket through a CDN, or hand out presigned URLs, so image bytes no longer pass through the API.

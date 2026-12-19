@@ -1,12 +1,16 @@
 package com.wint.shared.error;
 
-public class NotFoundException extends RuntimeException {
+import java.util.Locale;
 
-  public NotFoundException(String message) {
-    super(message);
+public class NotFoundException extends WintException {
+
+  public NotFoundException(String code, String message) {
+    super(code, message);
   }
 
+  /** Code {@code not-found.<resource>}; the id goes to the logs only. */
   public static NotFoundException of(String resource, Object id) {
-    return new NotFoundException("%s %s was not found".formatted(resource, id));
+    String code = "not-found." + resource.toLowerCase(Locale.ROOT);
+    return new NotFoundException(code, "%s %s was not found".formatted(resource, id));
   }
 }

@@ -9,7 +9,7 @@ public final class Ownership {
 
   public static void require(UUID ownerId, UUID currentUserId) {
     if (!ownerId.equals(currentUserId)) {
-      throw new ForbiddenException("You can only change resources you own");
+      throw new ForbiddenException("ownership.required", "You can only change resources you own");
     }
   }
 }

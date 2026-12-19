@@ -10,18 +10,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.wint.shared.storage.ObjectStorage;
 import com.wint.support.IntegrationTest;
 import com.wint.support.TestUsers.Session;
+import com.wint.user.application.AvatarJanitor;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.time.Duration;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 class AvatarIntegrationTest extends IntegrationTest {
+
+  @Autowired
+  ObjectStorage storage;
+
+  @Autowired
+  AvatarJanitor janitor;
 
   @Test
   void uploadedPhotoIsSquaredResizedAndServedWithLongCaching() throws Exception {
@@ -61,6 +71,20 @@ class AvatarIntegrationTest extends IntegrationTest {
     mvc.perform(delete("/api/v1/users/me/avatar").header("Authorization", ada.bearer()))
       .andExpect(jsonPath("$.avatarUrl").doesNotExist());
     mvc.perform(get(second)).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void unreferencedPhotosAreCleanedUpButReferencedAndRecentOnesStay() throws Exception {
+    Session ada = users().signUp();
+    String inUse = avatarUrlOf(upload(ada, image("png", 300, 300)));
+    String orphanKey = "avatars/" + ada.id() + "/left-behind.png";
+    storage.put(orphanKey, image("png", 10, 10), "image/png");
+
+    assertThat(janitor.deleteOrphansOlderThan(Duration.ofHours(1))).isZero(); // too recent to judge
+    assertThat(janitor.deleteOrphansOlderThan(Duration.ofSeconds(-5))).isPositive();
+
+    assertThat(storage.get(orphanKey)).isEmpty();
+    mvc.perform(get(inUse)).andExpect(status().isOk());
   }
 
   @Test
