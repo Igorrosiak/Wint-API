@@ -47,6 +47,8 @@ class ModerationIntegrationTest extends IntegrationTest {
     comment(grace, adaPost).andExpect(status().isForbidden());
     as(ada, get("/api/v1/users/me/blocks")).andExpect(jsonPath("$.items[0].username").value(grace.username()));
     as(grace, get("/api/v1/users/me/blocks")).andExpect(jsonPath("$.items").isEmpty());
+    as(ada, get("/api/v1/users/me/blocks/" + grace.id())).andExpect(jsonPath("$.blocked").value(true));
+    as(grace, get("/api/v1/users/me/blocks/" + ada.id())).andExpect(jsonPath("$.blocked").value(false));
 
     as(ada, delete("/api/v1/users/me/blocks/" + grace.id())).andExpect(status().isNoContent());
     assertThat(postIds(ada, "/api/v1/posts?limit=50")).contains(gracePost);

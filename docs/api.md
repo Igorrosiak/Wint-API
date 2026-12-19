@@ -101,6 +101,7 @@ Public reads are personalized (`likedByMe`, `followedByMe`) when an access token
 | 🔒 | PUT | `/users/me/blocks/{userId}` | Blocks a user (idempotent): hides both sides from each other and ends their follows |
 | 🔒 | DELETE | `/users/me/blocks/{userId}` | Unblocks |
 | 🔒 | GET | `/users/me/blocks?cursor=&limit=` | The users you blocked |
+| 🔒 | GET | `/users/me/blocks/{userId}` | `{blocked}`: whether you blocked them (never whether they blocked you) |
 | 🔒 | POST | `/posts/{id}/report`, `/comments/{id}/report`, `/users/{userId}/report` | `{reason: SPAM\|HARASSMENT\|HATE\|MISINFORMATION\|INAPPROPRIATE\|OTHER, details?}` → `202`; once per item |
 | 🛡️ | GET | `/admin/reports?cursor=&limit=` | Open reports, newest first, with `openReportsOnTarget` and the reported text |
 | 🛡️ | PUT | `/admin/reports/{id}` | `{verdict: DISMISS\|REMOVE}`: resolves every open report on the item; REMOVE deletes the post or comment |

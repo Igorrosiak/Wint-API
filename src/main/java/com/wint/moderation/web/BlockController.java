@@ -1,6 +1,7 @@
 package com.wint.moderation.web;
 
 import com.wint.moderation.application.BlockService;
+import com.wint.moderation.application.BlockStatus;
 import com.wint.shared.pagination.CursorPage;
 import com.wint.shared.pagination.CursorRequest;
 import com.wint.shared.security.CurrentUserId;
@@ -34,6 +35,11 @@ class BlockController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void unblock(@PathVariable UUID userId, @CurrentUserId UUID currentUserId) {
     blocks.unblock(currentUserId, userId);
+  }
+
+  @GetMapping("/api/v1/users/me/blocks/{userId}")
+  BlockStatus status(@PathVariable UUID userId, @CurrentUserId UUID currentUserId) {
+    return blocks.status(currentUserId, userId);
   }
 
   /** Only the people you blocked; who blocked you is never revealed. */

@@ -52,6 +52,11 @@ public class BlockService implements BlockList {
     blocks.unblock(blockerId, blockedId);
   }
 
+  @Transactional(readOnly = true)
+  public BlockStatus status(UUID blockerId, UUID userId) {
+    return new BlockStatus(blocks.existsByBlockerIdAndBlockedId(blockerId, userId));
+  }
+
   /** The users {@code blockerId} blocked, most recent first. */
   @Transactional(readOnly = true)
   public CursorPage<UserSummary> blocked(UUID blockerId, CursorRequest page) {
