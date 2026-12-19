@@ -25,6 +25,7 @@ public class UserService {
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher events;
   private final AvatarCleanup avatarCleanup;
+  private final AccountEmailService accountEmails;
 
   public UserAccount register(RegisterUserRequest request) {
     if (users.existsByEmailIgnoreCase(request.email())) {
@@ -37,7 +38,9 @@ public class UserService {
       request.name(), request.username(), request.email(),
       passwordEncoder.encode(request.password()), request.birthDate()
     );
-    return UserViews.account(users.save(user));
+    users.save(user);
+    accountEmails.sendVerification(user);
+    return UserViews.account(user);
   }
 
   @Transactional(readOnly = true)

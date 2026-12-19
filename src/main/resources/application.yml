@@ -19,7 +19,7 @@ spring:
     problemdetails:
       enabled: true
   messages:
-    basename: messages/errors
+    basename: messages/errors,messages/mail
     # English unless the request asks for a language we have (not the server's own locale).
     fallback-to-system-locale: false
   web:
@@ -39,6 +39,16 @@ spring:
   docker:
     compose:
       enabled: false
+  mail:
+    # Any SMTP server; locally the `mail` service of compose.yaml (Mailpit).
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 server:
   # Trust X-Forwarded-* only from private-network proxies (Tomcat's RemoteIpValve defaults), so
@@ -76,6 +86,30 @@ wint:
         capacity: 10
         period: 1h
         key: user
+      # Each request sends an email: keep them from being used to flood someone's inbox.
+      - name: password-reset
+        method: POST
+        path: /api/v1/auth/password-reset
+        capacity: 5
+        period: 1h
+      - name: verification-resend
+        method: POST
+        path: /api/v1/users/me/email-verification
+        capacity: 3
+        period: 1h
+        key: user
+      - name: account-token
+        method: POST
+        path: /api/v1/auth/*/confirm
+        capacity: 20
+        period: 1h
+  mail:
+    from: ${MAIL_FROM:Wint <no-reply@wint.dev>}
+    # Where the links in emails point: the web app, not the API.
+    app-url: ${APP_URL:http://localhost:5173}
+  account:
+    password-reset-ttl: 30m
+    email-verification-ttl: 48h
   storage:
     bucket: ${STORAGE_BUCKET:wint-media}
     region: ${STORAGE_REGION:us-east-1}

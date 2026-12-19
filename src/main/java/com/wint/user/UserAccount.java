@@ -13,6 +13,7 @@ public record UserAccount(
   @Nullable LocalDate birthDate,
   @Nullable String presentation,
   SocialLinksView links,
-  @Nullable String avatarUrl
+  @Nullable String avatarUrl,
+  boolean emailVerified
 ) {
 }

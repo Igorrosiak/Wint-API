@@ -15,6 +15,9 @@ public interface UserDirectory {
 
   UserCredentials getCredentials(UUID userId);
 
+  /** Whether the user confirmed their email address; unknown users are not verified. */
+  boolean isEmailVerified(UUID userId);
+
   Optional<UserCredentials> findCredentialsByEmail(String email);
 
   Map<UUID, UserSummary> findSummaries(Collection<UUID> userIds);

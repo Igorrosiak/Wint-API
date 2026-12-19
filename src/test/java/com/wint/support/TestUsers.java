@@ -7,12 +7,13 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Registers and signs in throwaway users so every test owns its data. */
-public record TestUsers(MockMvc mvc) {
+public record TestUsers(MockMvc mvc, JdbcTemplate jdbc) {
 
   public static final String PASSWORD = "correct-horse-battery";
   public static final String REFRESH_COOKIE = "wint_refresh";
@@ -41,7 +42,14 @@ public record TestUsers(MockMvc mvc) {
     };
   }
 
+  /** A user who already confirmed their email, as most tests need: only verified users may post. */
   public Session signUp() throws Exception {
+    Session session = signUpUnverified();
+    jdbc.update("update users set email_verified_at = now() where id = ?", session.id());
+    return session;
+  }
+
+  public Session signUpUnverified() throws Exception {
     String username = "user_" + UUID.randomUUID().toString().substring(0, 8);
     String email = username + "@wint.dev";
     String body = """

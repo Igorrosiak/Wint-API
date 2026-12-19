@@ -25,10 +25,12 @@ public class CommentService {
   private final PostViews views;
   private final ApplicationEventPublisher events;
   private final Counter created;
+  private final Authors authors;
 
   public CommentService(CommentRepository comments, PostRepository posts, PostViews views,
-    ApplicationEventPublisher events, MeterRegistry meters) {
+    ApplicationEventPublisher events, MeterRegistry meters, Authors authors) {
     this.events = events;
+    this.authors = authors;
     this.comments = comments;
     this.posts = posts;
     this.views = views;
@@ -43,6 +45,7 @@ public class CommentService {
   }
 
   public CommentView add(UUID postId, UUID authorId, CommentRequest request) {
+    authors.requireVerified(authorId);
     UUID postAuthorId = posts.findById(postId).orElseThrow(() -> NotFoundException.of("Post", postId)).getAuthorId();
     Comment comment = comments.save(Comment.write(postId, authorId, request.content().strip()));
     created.increment();
