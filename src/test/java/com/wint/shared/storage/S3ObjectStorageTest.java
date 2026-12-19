@@ -36,5 +36,7 @@ class S3ObjectStorageTest {
       .hasMessageContaining("store object avatars/a.png");
     assertThatThrownBy(() -> storage.get("avatars/a.png")).isInstanceOf(StorageUnavailableException.class);
     assertThatThrownBy(() -> storage.delete("avatars/a.png")).isInstanceOf(StorageUnavailableException.class);
+    assertThatThrownBy(() -> storage.forEach("avatars/", object -> { }))
+      .isInstanceOf(StorageUnavailableException.class);
   }
 }

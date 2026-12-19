@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AvatarService {
 
+  static final String PREFIX = "avatars/";
+
   private final UserService userService;
   private final AvatarImages images;
   private final ObjectStorage storage;
@@ -25,7 +27,7 @@ public class AvatarService {
    */
   public UserAccount change(UUID userId, byte[] upload) {
     AvatarImages.Avatar avatar = images.normalize(upload);
-    String key = "avatars/%s/%s.%s".formatted(userId, UUID.randomUUID(), avatar.extension());
+    String key = PREFIX + "%s/%s.%s".formatted(userId, UUID.randomUUID(), avatar.extension());
     storage.put(key, avatar.content(), avatar.contentType());
     User user = userService.load(userId);
     user.changeAvatar(key).ifPresent(cleanup::deleteAfterCommit);
