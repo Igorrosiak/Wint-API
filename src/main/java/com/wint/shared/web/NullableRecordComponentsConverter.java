@@ -60,7 +60,10 @@ class NullableRecordComponentsConverter implements ModelConverter {
       return;
     }
     if (property.get$ref() != null) {
-      properties.put(name, new Schema<>().anyOf(List.of(property, new Schema<>().type("null"))));
+      // OpenAPI 3.1 serializes `types`, not `type`: with type("null") the branch would come out as {}.
+      Schema<Object> nullType = new Schema<>();
+      nullType.addType("null");
+      properties.put(name, new Schema<>().anyOf(List.of(property, nullType)));
     } else if (property.getTypes() != null) {
       property.addType("null");
     } else if (property.getType() != null) {
