@@ -1,5 +1,5 @@
 -- Demo data for the local profile only (see application-local.yml). Fictional people.
--- Every user's password: wint-demo-2026. Sign in as demo@wint.dev.
+-- Every user's password: wint-demo-2026. Sign in as demo@wint.dev; moderacao@wint.dev is a moderator (ADMIN).
 
 insert into users (id, name, username, email, password, birth_date, role, presentation, github_link, linkedin_link, created_at, updated_at, version, email_verified_at) values
   ('01a1ef4b-ca10-7809-91c9-bc701e7ea419', 'Alex Demo', 'demo', 'demo@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'USER', 'Conta de demonstração do Wint. Explore o feed, siga pessoas, curta e comente à vontade.', null, null, now() - interval '30 days', now() - interval '30 days', 0, now() - interval '30 days'),
@@ -12,7 +12,8 @@ insert into users (id, name, username, email, password, birth_date, role, presen
   ('01a222cb-6210-77db-84a3-34bfc6cd75e9', 'Juliana Martins', 'jumartins', 'jumartins@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'USER', 'Tech recruiter que lê código. Dicas de carreira e entrevistas técnicas.', null, 'https://linkedin.com/in/jumartins', now() - interval '20 days', now() - interval '20 days', 0, now() - interval '20 days'),
   ('01a23c8b-2e10-7963-85e8-18fac0433cbd', 'Pedro Henrique Souza', 'phsouza', 'phsouza@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'USER', 'Estudante de Ciência da Computação, primeiro estágio em backend.', 'https://github.com/phsouza', null, now() - interval '15 days', now() - interval '15 days', 0, now() - interval '15 days'),
   ('01a24bfe-4210-7008-bd6c-51e370eb9a0a', 'Larissa Gomes', 'larissagomes', 'larissagomes@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'USER', 'Security engineer. AppSec, threat modeling e OWASP.', null, null, now() - interval '12 days', now() - interval '12 days', 0, now() - interval '12 days'),
-  ('01a2564a-fa10-71c4-94aa-4e719d3c7dec', 'Diego Carvalho', 'diegocarvalho', 'diegocarvalho@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'USER', 'CTO de startup early-stage. Arquitetura simples primeiro.', null, 'https://linkedin.com/in/diegocarvalho', now() - interval '10 days', now() - interval '10 days', 0, now() - interval '10 days')
+  ('01a2564a-fa10-71c4-94aa-4e719d3c7dec', 'Diego Carvalho', 'diegocarvalho', 'diegocarvalho@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'USER', 'CTO de startup early-stage. Arquitetura simples primeiro.', null, 'https://linkedin.com/in/diegocarvalho', now() - interval '10 days', now() - interval '10 days', 0, now() - interval '10 days'),
+  ('01a25700-0010-7000-8000-00000000ad01', 'Equipe de Moderação', 'moderacao', 'moderacao@wint.dev', '{bcrypt}$2a$10$XDzuY5UBVrMl4.xHWkyNeOIEnv0yC86eOM6NLWG6uGBnCewILIDCm', null, 'ADMIN', 'Conta fictícia de moderação do ambiente local. Revisa as denúncias em /admin/reports.', null, null, now() - interval '30 days', now() - interval '30 days', 0, now() - interval '30 days')
 on conflict do nothing;
 
 insert into follows (id, follower_id, followee_id, created_at, updated_at) values

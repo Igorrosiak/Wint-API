@@ -1,6 +1,8 @@
 package com.wint.post.web;
 
+import com.wint.moderation.ReportRequest;
 import com.wint.post.application.LikeState;
+import com.wint.post.application.PostModeration;
 import com.wint.post.application.PostRequest;
 import com.wint.post.application.PostService;
 import com.wint.post.application.PostView;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 class PostController {
 
   private final PostService postService;
+  private final PostModeration moderation;
 
   @GetMapping("/api/v1/feed")
   CursorPage<PostView> feed(@CurrentUserId UUID readerId,
@@ -80,5 +83,12 @@ class PostController {
   @DeleteMapping("/api/v1/posts/{id}/like")
   LikeState unlike(@PathVariable UUID id, @CurrentUserId UUID userId) {
     return postService.unlike(id, userId);
+  }
+
+  /** 202 whether or not the user had already reported the post. */
+  @PostMapping("/api/v1/posts/{id}/report")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void report(@PathVariable UUID id, @CurrentUserId UUID userId, @RequestBody @Valid ReportRequest request) {
+    moderation.reportPost(id, userId, request);
   }
 }

@@ -14,6 +14,8 @@ public record UserAccount(
   @Nullable String presentation,
   SocialLinksView links,
   @Nullable String avatarUrl,
-  boolean emailVerified
+  boolean emailVerified,
+  /** USER or ADMIN. */
+  String role
 ) {
 }

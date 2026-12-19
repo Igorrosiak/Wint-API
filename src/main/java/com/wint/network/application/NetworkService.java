@@ -1,9 +1,12 @@
 package com.wint.network.application;
 
+import com.wint.moderation.BlockList;
+import com.wint.moderation.UserBlocked;
 import com.wint.network.UserFollowed;
 import com.wint.network.domain.Follow;
 import com.wint.network.domain.FollowRepository;
 import com.wint.shared.error.BusinessRuleException;
+import com.wint.shared.error.ForbiddenException;
 import com.wint.shared.error.NotFoundException;
 import com.wint.shared.pagination.CursorPage;
 import com.wint.shared.pagination.CursorRequest;
@@ -21,6 +24,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,11 +35,13 @@ public class NetworkService {
   private final FollowRepository follows;
   private final UserDirectory users;
   private final ApplicationEventPublisher events;
+  private final BlockList blocks;
   private final Counter followsCreated;
 
   public NetworkService(FollowRepository follows, UserDirectory users, ApplicationEventPublisher events,
-    MeterRegistry meters) {
+    BlockList blocks, MeterRegistry meters) {
     this.events = events;
+    this.blocks = blocks;
     this.follows = follows;
     this.users = users;
     this.followsCreated = meters.counter("wint.follows.created");
@@ -49,6 +55,9 @@ public class NetworkService {
     if (!users.exists(followeeId)) {
       throw NotFoundException.of("User", followeeId);
     }
+    if (blocks.between(followerId, followeeId)) {
+      throw new ForbiddenException("moderation.blocked", "You cannot interact with this user");
+    }
     if (!follows.existsByFollowerIdAndFolloweeId(followerId, followeeId)) {
       follows.save(Follow.of(followerId, followeeId));
       followsCreated.increment();
@@ -58,6 +67,13 @@ public class NetworkService {
 
   public void unfollow(UUID followerId, UUID followeeId) {
     follows.unfollow(followerId, followeeId);
+  }
+
+  /** A block ends any follow between the two users, in both directions. */
+  @ApplicationModuleListener
+  void on(UserBlocked event) {
+    follows.unfollow(event.blockerId(), event.blockedId());
+    follows.unfollow(event.blockedId(), event.blockerId());
   }
 
   @Transactional(readOnly = true)
@@ -82,11 +98,14 @@ public class NetworkService {
   @Transactional(readOnly = true)
   public List<UserSummary> suggestions(UUID userId, int limit) {
     List<UUID> ranked = follows.suggestFor(userId, limit);
+    Set<UUID> hidden = blocks.hiddenFrom(userId);
     Set<UUID> excluded = new HashSet<>(follows.findFolloweeIds(userId));
     excluded.add(userId);
     excluded.addAll(ranked);
+    excluded.addAll(hidden);
     Map<UUID, UserSummary> summaries = users.findSummaries(ranked);
-    Stream<UserSummary> rankedUsers = ranked.stream().map(summaries::get).filter(Objects::nonNull);
+    Stream<UserSummary> rankedUsers = ranked.stream().filter(id -> !hidden.contains(id)).map(summaries::get)
+      .filter(Objects::nonNull);
     Stream<UserSummary> newest = users.findNewest(limit + excluded.size()).stream()
       .filter(user -> !excluded.contains(user.id()));
     return Stream.concat(rankedUsers, newest).limit(limit).toList();
