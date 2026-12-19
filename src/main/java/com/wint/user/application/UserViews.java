@@ -15,7 +15,8 @@ final class UserViews {
   static UserAccount account(User user) {
     return new UserAccount(
       user.getId(), user.getName(), user.getUsername(), user.getEmail(),
-      user.getBirthDate(), user.getPresentation(), links(user.getLinks()), avatarUrl(user)
+      user.getBirthDate(), user.getPresentation(), links(user.getLinks()), avatarUrl(user),
+      user.isEmailVerified()
     );
   }
 

@@ -30,6 +30,13 @@ services:
       # and every write would fail.
       - media_data:/home/cnb
 
+  mail:
+    # Catches every email the API sends (password reset, verification). Inbox: http://localhost:8025
+    image: axllent/mailpit:v1.29
+    ports:
+      - "${WINT_SMTP_PORT:-1025}:1025"
+      - "${WINT_MAILPIT_PORT:-8025}:8025"
+
   lgtm:
     # Grafana, Prometheus (Mimir), Tempo and Loki in one container, fed over OTLP.
     image: grafana/otel-lgtm:0.44.0

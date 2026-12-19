@@ -11,6 +11,7 @@ erDiagram
     USERS ||--o{ RECOMMENDATIONS : "receives (recipient_id)"
     USERS ||--o{ RECOMMENDATIONS : "writes (author_id)"
     USERS ||--o{ REFRESH_TOKENS : has
+    USERS ||--o{ ACCOUNT_TOKENS : has
     USERS ||--o{ FOLLOWS : "follows (follower_id)"
     USERS ||--o{ FOLLOWS : "is followed (followee_id)"
     USERS ||--o{ POSTS : writes
@@ -37,6 +38,7 @@ erDiagram
         varchar facebook_link
         varchar twitter_link
         varchar avatar_key "object-storage key, optional"
+        timestamptz email_verified_at "null until the address is confirmed"
     }
     SKILLS {
         uuid id PK
@@ -136,6 +138,8 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | One recommendation per author → recipient pair | service → 409, plus `uq_recommendations_author_recipient` |
 | Only the author edits a recommendation; author or recipient deletes it | `RecommendationService` |
 | A refresh token is used once; reuse revokes its family | `RefreshTokenService.rotate` |
+| An emailed link works once, before it expires, and only the newest of its kind | `AccountTokens.redeem` (row lock) |
+| Only users with a verified email post or comment | `Authors.requireVerified` → 403 `account.email-unverified` |
 | Users cannot follow themselves; a pair is followed once | service → 422, plus `ck_follows_not_self` and `uq_follows_pair` |
 | A user likes a post at most once | `post_likes` primary key; `ON CONFLICT DO NOTHING` makes likes idempotent |
 | Like and comment counters match their rows, cascades included | triggers `trg_post_likes_count`, `trg_comments_count` ([ADR-0006](adr/0006-counters-maintained-by-triggers.md)) |
@@ -153,6 +157,7 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | `V5__posts` | Posts, likes, comments and their counter triggers |
 | `V6__user_avatars` | Profile photo key |
 | `V7__notifications` | Notifications and the domain event outbox |
+| `V8__account_emails` | `users.email_verified_at` (existing accounts count as verified) and single-use `account_tokens` |
 | `db/seed/R__local_demo_data` | Demo data, loaded **only** by the `local` profile |
 
 `LegacyDataMigrationTest` seeds rows in the legacy format and asserts the V2 conversion.

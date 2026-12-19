@@ -3,16 +3,11 @@ package com.wint.auth.application;
 import com.wint.auth.domain.RefreshToken;
 import com.wint.auth.domain.RefreshTokenRepository;
 import com.wint.shared.error.UnauthorizedException;
+import com.wint.shared.security.OpaqueTokens;
 import com.wint.shared.security.SecurityProperties;
 import com.wint.user.PasswordChanged;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -24,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @RequiredArgsConstructor
 class RefreshTokenService {
-
-  private static final SecureRandom RANDOM = new SecureRandom();
 
   private final RefreshTokenRepository tokens;
   private final SecurityProperties properties;
@@ -41,7 +34,7 @@ class RefreshTokenService {
   /** Exchanges a valid token for a new one. Reusing a spent token revokes its whole family. */
   @Transactional(noRollbackFor = UnauthorizedException.class)
   Issued rotate(String rawToken) {
-    RefreshToken current = tokens.findByTokenHash(hash(rawToken))
+    RefreshToken current = tokens.findByTokenHash(OpaqueTokens.hash(rawToken))
       .orElseThrow(() -> new UnauthorizedException("auth.refresh-invalid", "Invalid refresh token"));
     Instant now = clock.instant();
     if (current.isRevoked()) {
@@ -56,7 +49,7 @@ class RefreshTokenService {
   }
 
   void revokeFamilyOf(String rawToken) {
-    tokens.findByTokenHash(hash(rawToken))
+    tokens.findByTokenHash(OpaqueTokens.hash(rawToken))
       .ifPresent(token -> tokens.revokeFamily(token.getFamilyId(), clock.instant()));
   }
 
@@ -71,20 +64,11 @@ class RefreshTokenService {
   }
 
   private Issued issue(UUID userId, UUID familyId) {
-    byte[] bytes = new byte[32];
-    RANDOM.nextBytes(bytes);
-    String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    String raw = OpaqueTokens.generate();
     Instant now = clock.instant();
-    tokens.save(RefreshToken.issue(userId, familyId, hash(raw), now, now.plus(properties.refreshToken().ttl())));
+    Instant expiresAt = now.plus(properties.refreshToken().ttl());
+    tokens.save(RefreshToken.issue(userId, familyId, OpaqueTokens.hash(raw), now, expiresAt));
     return new Issued(userId, raw);
   }
 
-  private static String hash(String rawToken) {
-    try {
-      byte[] digest = MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(digest);
-    } catch (NoSuchAlgorithmException impossible) {
-      throw new IllegalStateException("SHA-256 is always available", impossible);
-    }
-  }
 }

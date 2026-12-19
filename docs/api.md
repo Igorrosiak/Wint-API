@@ -46,15 +46,19 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔓 | POST | `/auth/login` | `{email, password}` → `{accessToken, tokenType, expiresIn, user}` + refresh cookie |
 | 🔓 | POST | `/auth/refresh` | Reads the refresh cookie, rotates it, returns a new access token and the user |
 | 🔓 | POST | `/auth/logout` | Revokes the refresh token family and clears the cookie |
+| 🔓 | POST | `/auth/password-reset` | `{email}` → `202` always; emails a reset link if the address has an account |
+| 🔓 | POST | `/auth/password-reset/confirm` | `{token, newPassword}` → `204`; signs out every session, verifies the email |
+| 🔓 | POST | `/auth/email-verification/confirm` | `{token}` → `204` |
 
 ### Users
 
 | | Method | Path | Notes |
 |---|---|---|---|
-| 🔓 | POST | `/users` | Register `{name, username, email, password, birthDate?}` |
+| 🔓 | POST | `/users` | Register `{name, username, email, password, birthDate?}`; emails a verification link |
 | 🔓 | GET | `/users?q=&page=&size=` | Search by name or username |
 | 🔓 | GET | `/users/{username}` | Public profile (no email, birth date or credentials) |
-| 🔒 | GET | `/users/me` | Own account |
+| 🔒 | GET | `/users/me` | Own account, with `emailVerified` |
+| 🔒 | POST | `/users/me/email-verification` | Sends a new verification link (`202`); `422` if already verified |
 | 🔒 | PUT | `/users/me` | `{name, presentation?, links?: {github, linkedin, instagram, facebook, twitter}}` |
 | 🔒 | PUT | `/users/me/password` | `{currentPassword, newPassword}`; signs out other sessions |
 | 🔒 | PUT | `/users/me/avatar` | `multipart/form-data` with `file` (JPEG or PNG, ≤ 5 MB) → account with `avatarUrl` |

@@ -31,10 +31,12 @@ public class PostService {
   private final ApplicationEventPublisher events;
   private final Counter published;
   private final Counter likes;
+  private final Authors authors;
 
   public PostService(PostRepository posts, PostViews views, FollowGraph followGraph, Clock clock,
-    ApplicationEventPublisher events, MeterRegistry meters) {
+    ApplicationEventPublisher events, MeterRegistry meters, Authors authors) {
     this.events = events;
+    this.authors = authors;
     this.posts = posts;
     this.views = views;
     this.followGraph = followGraph;
@@ -44,6 +46,7 @@ public class PostService {
   }
 
   public PostView publish(UUID authorId, PostRequest request) {
+    authors.requireVerified(authorId);
     Post post = posts.save(Post.publish(authorId, request.content().strip()));
     published.increment();
     events.publishEvent(new PostPublished(post.getId(), authorId));

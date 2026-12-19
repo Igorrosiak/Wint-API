@@ -42,6 +42,11 @@ class UserDirectoryService implements UserDirectory {
   }
 
   @Override
+  public boolean isEmailVerified(UUID userId) {
+    return users.findById(userId).map(User::isEmailVerified).orElse(false);
+  }
+
+  @Override
   public Optional<UserCredentials> findCredentialsByEmail(String email) {
     return users.findByEmailIgnoreCase(email).map(UserDirectoryService::credentials);
   }

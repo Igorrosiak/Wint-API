@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Optional;
@@ -50,6 +51,10 @@ public class User extends BaseEntity {
   @Column(name = "avatar_key", length = 200)
   private @Nullable String avatarKey;
 
+  /** When the owner proved they read this address; null until then. */
+  @Column(name = "email_verified_at")
+  private @Nullable Instant emailVerifiedAt;
+
   public static User register(String name, String username, String email, String passwordHash, LocalDate birthDate) {
     User user = new User();
     user.name = name;
@@ -70,6 +75,17 @@ public class User extends BaseEntity {
 
   public void changePassword(String passwordHash) {
     this.passwordHash = passwordHash;
+  }
+
+  public boolean isEmailVerified() {
+    return emailVerifiedAt != null;
+  }
+
+  /** Idempotent: the first verification is the one remembered. */
+  public void markEmailVerified(Instant now) {
+    if (emailVerifiedAt == null) {
+      emailVerifiedAt = now;
+    }
   }
 
   /** Returns the key of the photo being replaced, if any, so its object can be deleted. */
