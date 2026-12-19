@@ -1,5 +1,6 @@
 package com.wint.post.application;
 
+import com.wint.post.PostCommented;
 import com.wint.post.domain.Comment;
 import com.wint.post.domain.CommentRepository;
 import com.wint.post.domain.PostRepository;
@@ -11,6 +12,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,9 +23,12 @@ public class CommentService {
   private final CommentRepository comments;
   private final PostRepository posts;
   private final PostViews views;
+  private final ApplicationEventPublisher events;
   private final Counter created;
 
-  public CommentService(CommentRepository comments, PostRepository posts, PostViews views, MeterRegistry meters) {
+  public CommentService(CommentRepository comments, PostRepository posts, PostViews views,
+    ApplicationEventPublisher events, MeterRegistry meters) {
+    this.events = events;
     this.comments = comments;
     this.posts = posts;
     this.views = views;
@@ -38,9 +43,12 @@ public class CommentService {
   }
 
   public CommentView add(UUID postId, UUID authorId, CommentRequest request) {
-    requirePost(postId);
+    UUID postAuthorId = posts.findById(postId).orElseThrow(() -> NotFoundException.of("Post", postId)).getAuthorId();
     Comment comment = comments.save(Comment.write(postId, authorId, request.content().strip()));
     created.increment();
+    events.publishEvent(
+      new PostCommented(comment.getId(), postId, postAuthorId, authorId, Excerpts.of(comment.getContent()))
+    );
     return views.ofComments(List.of(comment)).getFirst();
   }
 

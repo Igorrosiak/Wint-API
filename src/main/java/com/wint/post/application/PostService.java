@@ -1,6 +1,8 @@
 package com.wint.post.application;
 
 import com.wint.network.FollowGraph;
+import com.wint.post.PostLiked;
+import com.wint.post.PostPublished;
 import com.wint.post.domain.Post;
 import com.wint.post.domain.PostRepository;
 import com.wint.shared.error.ForbiddenException;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +28,13 @@ public class PostService {
   private final PostViews views;
   private final FollowGraph followGraph;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
   private final Counter published;
   private final Counter likes;
 
   public PostService(PostRepository posts, PostViews views, FollowGraph followGraph, Clock clock,
-    MeterRegistry meters) {
+    ApplicationEventPublisher events, MeterRegistry meters) {
+    this.events = events;
     this.posts = posts;
     this.views = views;
     this.followGraph = followGraph;
@@ -41,6 +46,7 @@ public class PostService {
   public PostView publish(UUID authorId, PostRequest request) {
     Post post = posts.save(Post.publish(authorId, request.content().strip()));
     published.increment();
+    events.publishEvent(new PostPublished(post.getId(), authorId));
     return views.of(post, authorId);
   }
 
@@ -86,9 +92,10 @@ public class PostService {
 
   /** Idempotent, like {@link #unlike}: the client may retry or double-tap safely. */
   public LikeState like(UUID postId, UUID userId) {
-    requireExists(postId);
+    Post post = load(postId);
     if (posts.like(postId, userId) > 0) {
       likes.increment();
+      events.publishEvent(new PostLiked(postId, post.getAuthorId(), userId, Excerpts.of(post.getContent())));
     }
     return new LikeState(postId, posts.countLikes(postId), true);
   }
