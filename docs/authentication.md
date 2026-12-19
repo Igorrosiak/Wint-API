@@ -66,10 +66,15 @@ Browsers attach cookies by themselves, so the two requests authenticated by the 
 |---|---|
 | `POST /auth/logout` | Revokes the family of the presented token, clears the cookie |
 | `PUT /users/me/password` | `user` publishes `PasswordChanged`; `auth` revokes all of the user's refresh tokens |
+| `POST /auth/password-reset/confirm` | Same as a password change: every session ends |
 | `DELETE /users/me` | Tokens are deleted by the `ON DELETE CASCADE` foreign key |
 | Daily job | Deletes expired rows (`wint.security.refresh-token.cleanup-cron`) |
 
 Access tokens are not revocable: they expire within 15 minutes. If immediate revocation is ever required, add a deny-list keyed by `jti` in Redis.
+
+## Forgotten passwords and email verification
+
+`POST /auth/password-reset` emails a link valid for 30 minutes and answers `202` either way, so it does not reveal who is registered. The link carries a single-use token in its URL fragment; the web app posts it to `/auth/password-reset/confirm` with the new password. New accounts get a verification link the same way and cannot post or comment until they open it. See [ADR-0010](adr/0010-account-emails.md).
 
 ## Known trade-off
 

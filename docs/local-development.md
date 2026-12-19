@@ -15,7 +15,7 @@ Maven comes with the wrapper (`./mvnw`).
 
 The `local` profile:
 
-- starts PostgreSQL and S3Mock (object storage for photos) from `compose.yaml` automatically (Spring Boot Docker Compose support) and wires the app to them;
+- starts PostgreSQL, S3Mock (object storage for photos) and Mailpit (catches every email; inbox at http://localhost:8025) from `compose.yaml` automatically (Spring Boot Docker Compose support) and wires the app to them;
 - applies Flyway migrations, plus **demo data**: ten fictional people with posts, follows, likes and comments. Sign in as `demo@wint.dev` / `wint-demo-2026` (every demo user has that password, e.g. `marinacosta@wint.dev`);
 - uses a development-only JWT secret and a non-`Secure` cookie so it works over plain `http://localhost`.
 
