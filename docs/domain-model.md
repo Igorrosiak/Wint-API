@@ -18,6 +18,9 @@ erDiagram
     USERS ||--o{ POST_LIKES : gives
     POSTS ||--o{ COMMENTS : has
     USERS ||--o{ COMMENTS : writes
+    USERS ||--o{ NOTIFICATIONS : "receives (recipient_id)"
+    USERS ||--o{ NOTIFICATIONS : "causes (actor_id)"
+    POSTS |o--o{ NOTIFICATIONS : about
 
     USERS {
         uuid id PK
@@ -106,9 +109,19 @@ erDiagram
         uuid author_id FK
         varchar content "up to 1000 characters"
     }
+    NOTIFICATIONS {
+        uuid id PK
+        uuid recipient_id FK
+        uuid actor_id FK
+        varchar type "POST_LIKED, POST_COMMENTED, USER_FOLLOWED"
+        uuid post_id FK "optional"
+        uuid comment_id FK "optional"
+        varchar excerpt "snapshot, up to 100 characters"
+        timestamptz read_at "optional"
+    }
 ```
 
-`rate_limit_buckets` (Bucket4j state, keyed by rule and client) is infrastructure and has no relationships.
+`rate_limit_buckets` (Bucket4j state, keyed by rule and client) and `event_publication` (Spring Modulith's outbox of pending domain events) are infrastructure and have no relationships.
 
 Every business table also has `created_at`, `updated_at` and `version` (optimistic locking). Every foreign key to `users` is `ON DELETE CASCADE`, so deleting an account removes everything it owns.
 
@@ -127,6 +140,7 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | A user likes a post at most once | `post_likes` primary key; `ON CONFLICT DO NOTHING` makes likes idempotent |
 | Like and comment counters match their rows, cascades included | triggers `trg_post_likes_count`, `trg_comments_count` ([ADR-0006](adr/0006-counters-maintained-by-triggers.md)) |
 | Only the author edits or deletes a post; a comment is deleted by its author or the post's author | `PostService`, `CommentService` |
+| One notification per recipient, actor, type, post and comment; none for your own actions | `notifications_once` (`UNIQUE NULLS NOT DISTINCT`), `NotificationService` |
 
 ## Migrations
 
@@ -134,11 +148,11 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 |---|---|
 | `V1__legacy_schema` | The schema the legacy app produced with `ddl-auto=update`. Existing databases are **baselined** at V1 and skip it |
 | `V2__modernize_schema` | Converts legacy data: free-text dates (ISO and `DD/MM/YYYY`) to `date`, ordinal role to text, free-text recommendation authors to foreign keys; adds cascades, indexes, audit columns and the `refresh_tokens` table |
-
 | `V3__rate_limit_buckets` | Token-bucket state for rate limiting |
 | `V4__follows` | The follow graph |
 | `V5__posts` | Posts, likes, comments and their counter triggers |
 | `V6__user_avatars` | Profile photo key |
+| `V7__notifications` | Notifications and the domain event outbox |
 | `db/seed/R__local_demo_data` | Demo data, loaded **only** by the `local` profile |
 
 `LegacyDataMigrationTest` seeds rows in the legacy format and asserts the V2 conversion.

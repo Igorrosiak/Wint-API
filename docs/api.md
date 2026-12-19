@@ -90,6 +90,15 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 
 Public reads are personalized (`likedByMe`, `followedByMe`) when an access token is sent.
 
+### Notifications and live events
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔒 | GET | `/notifications?cursor=&limit=` | Newest first: `{id, type, actor, postId, excerpt, createdAt, read}`; `type` is `POST_LIKED`, `POST_COMMENTED` or `USER_FOLLOWED` |
+| 🔒 | GET | `/notifications/unread-count` | `{count}` |
+| 🔒 | PUT | `/notifications/read` | Marks all as read |
+| 🔒 | GET | `/stream` | Server-Sent Events: `ready`, `notification` (`{notification, unreadCount}`), `post` (`{postId, authorId}`, from someone you follow), `read` (`{count}`, read in another tab). Ends after 15 min: reconnect with a fresh token ([ADR-0009](adr/0009-live-events-and-notifications.md)) |
+
 ### Profile sections
 
 `skills`, `curriculums`, `works` and `blogs` follow one pattern:
