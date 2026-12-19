@@ -119,7 +119,7 @@ public class PostService {
   private Post loadAuthored(UUID id, UUID currentUserId) {
     Post post = load(id);
     if (!post.isAuthoredBy(currentUserId)) {
-      throw new ForbiddenException("Only the author can change a post");
+      throw new ForbiddenException("post.change-forbidden", "Only the author can change a post");
     }
     return post;
   }

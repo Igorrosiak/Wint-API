@@ -42,14 +42,14 @@ class RefreshTokenService {
   @Transactional(noRollbackFor = UnauthorizedException.class)
   Issued rotate(String rawToken) {
     RefreshToken current = tokens.findByTokenHash(hash(rawToken))
-      .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+      .orElseThrow(() -> new UnauthorizedException("auth.refresh-invalid", "Invalid refresh token"));
     Instant now = clock.instant();
     if (current.isRevoked()) {
       tokens.revokeFamily(current.getFamilyId(), now);
-      throw new UnauthorizedException("Refresh token reuse detected; please sign in again");
+      throw new UnauthorizedException("auth.refresh-reused", "Refresh token reuse detected; please sign in again");
     }
     if (current.isExpired(now)) {
-      throw new UnauthorizedException("Refresh token expired");
+      throw new UnauthorizedException("auth.refresh-expired", "Refresh token expired");
     }
     current.revoke(now);
     return issue(current.getUserId(), current.getFamilyId());

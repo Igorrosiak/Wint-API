@@ -32,13 +32,13 @@ public class RecommendationService {
 
   public RecommendationResponse write(UUID authorId, UUID recipientId, RecommendationRequest request) {
     if (authorId.equals(recipientId)) {
-      throw new BusinessRuleException("You cannot recommend yourself");
+      throw new BusinessRuleException("recommendation.self", "You cannot recommend yourself");
     }
     if (!users.exists(recipientId)) {
       throw NotFoundException.of("User", recipientId);
     }
     if (recommendations.existsByAuthorIdAndRecipientId(authorId, recipientId)) {
-      throw new ConflictException("You have already recommended this user");
+      throw new ConflictException("recommendation.duplicate", "You have already recommended this user");
     }
     var saved = recommendations.save(
       Recommendation.write(authorId, recipientId, request.description(), request.relationship())
@@ -49,7 +49,7 @@ public class RecommendationService {
   public RecommendationResponse edit(UUID id, UUID currentUserId, RecommendationRequest request) {
     Recommendation recommendation = load(id);
     if (!recommendation.isAuthoredBy(currentUserId)) {
-      throw new ForbiddenException("Only the author can edit a recommendation");
+      throw new ForbiddenException("recommendation.edit-forbidden", "Only the author can edit a recommendation");
     }
     recommendation.edit(request.description(), request.relationship());
     return withAuthor(recommendation);
@@ -59,7 +59,8 @@ public class RecommendationService {
   public void delete(UUID id, UUID currentUserId) {
     Recommendation recommendation = load(id);
     if (!recommendation.isAuthoredBy(currentUserId) && !recommendation.isAddressedTo(currentUserId)) {
-      throw new ForbiddenException("Only the author or the recipient can delete a recommendation");
+      throw new ForbiddenException("recommendation.delete-forbidden",
+        "Only the author or the recipient can delete a recommendation");
     }
     recommendations.delete(recommendation);
   }

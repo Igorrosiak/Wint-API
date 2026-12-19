@@ -27,10 +27,10 @@ class MediaController {
   ResponseEntity<byte[]> get(@PathVariable String key) {
     String objectKey = key.startsWith("/") ? key.substring(1) : key;
     if (!objectKey.startsWith(PUBLIC_PREFIX) || objectKey.contains("..")) {
-      throw new NotFoundException("Media " + objectKey + " was not found");
+      throw new NotFoundException("not-found.media", "Media " + objectKey + " was not found");
     }
     var object = storage.get(objectKey)
-      .orElseThrow(() -> new NotFoundException("Media " + objectKey + " was not found"));
+      .orElseThrow(() -> new NotFoundException("not-found.media", "Media " + objectKey + " was not found"));
     return ResponseEntity.ok()
       .contentType(MediaType.parseMediaType(object.contentType()))
       .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())

@@ -41,7 +41,7 @@ public class WorkService {
   private WorkDetails validated(WorkRequest request) {
     WorkDetails details = request.toDetails();
     if (!details.hasValidPeriod()) {
-      throw new BusinessRuleException("End date must not be before start date");
+      throw new BusinessRuleException("work.period-invalid", "End date must not be before start date");
     }
     return details;
   }

@@ -28,10 +28,10 @@ public class UserService {
 
   public UserAccount register(RegisterUserRequest request) {
     if (users.existsByEmailIgnoreCase(request.email())) {
-      throw new ConflictException("Email is already registered");
+      throw new ConflictException("user.email-taken", "Email is already registered");
     }
     if (users.existsByUsernameIgnoreCase(request.username())) {
-      throw new ConflictException("Username is already taken");
+      throw new ConflictException("user.username-taken", "Username is already taken");
     }
     User user = User.register(
       request.name(), request.username(), request.email(),
@@ -62,7 +62,7 @@ public class UserService {
   public void changePassword(UUID userId, ChangePasswordRequest request) {
     User user = load(userId);
     if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-      throw new BusinessRuleException("Current password is incorrect");
+      throw new BusinessRuleException("user.password-incorrect", "Current password is incorrect");
     }
     user.changePassword(passwordEncoder.encode(request.newPassword()));
     events.publishEvent(new PasswordChanged(userId));

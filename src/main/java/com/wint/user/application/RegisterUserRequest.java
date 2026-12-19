@@ -9,7 +9,7 @@ import java.time.LocalDate;
 
 public record RegisterUserRequest(
   @NotBlank @Size(max = 120) String name,
-  @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_.-]{3,30}$", message = "must be 3-30 letters, digits, '.', '_' or '-'")
+  @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_.-]{3,30}$", message = "{user.username.pattern}")
   String username,
   @NotBlank @Email @Size(max = 255) String email,
   @NotBlank @Size(min = 8, max = 72) String password,

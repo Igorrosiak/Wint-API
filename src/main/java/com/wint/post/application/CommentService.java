@@ -59,7 +59,8 @@ public class CommentService {
     boolean ownsPost = posts.findById(comment.getPostId()).map(post -> post.isAuthoredBy(currentUserId))
       .orElse(false);
     if (!comment.isAuthoredBy(currentUserId) && !ownsPost) {
-      throw new ForbiddenException("Only the comment's author or the post's author can delete it");
+      throw new ForbiddenException("comment.delete-forbidden",
+        "Only the comment's author or the post's author can delete it");
     }
     comments.delete(comment);
   }

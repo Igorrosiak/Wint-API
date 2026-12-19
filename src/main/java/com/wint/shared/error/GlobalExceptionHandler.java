@@ -4,8 +4,11 @@ import com.wint.shared.pagination.InvalidCursorException;
 import com.wint.shared.storage.StorageUnavailableException;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -29,44 +32,45 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(NotFoundException.class)
   ProblemDetail handleNotFound(NotFoundException ex) {
-    return problem(HttpStatus.NOT_FOUND, "not-found", ex.getMessage());
+    return problem(HttpStatus.NOT_FOUND, "not-found", ex);
   }
 
   @ExceptionHandler(ForbiddenException.class)
   ProblemDetail handleForbidden(ForbiddenException ex) {
-    return problem(HttpStatus.FORBIDDEN, "forbidden", ex.getMessage());
+    return problem(HttpStatus.FORBIDDEN, "forbidden", ex);
   }
 
   @ExceptionHandler(UnauthorizedException.class)
   ProblemDetail handleUnauthorized(UnauthorizedException ex) {
-    return problem(HttpStatus.UNAUTHORIZED, "unauthorized", ex.getMessage());
+    return problem(HttpStatus.UNAUTHORIZED, "unauthorized", ex);
   }
 
   @ExceptionHandler(ConflictException.class)
   ProblemDetail handleConflict(ConflictException ex) {
-    return problem(HttpStatus.CONFLICT, "conflict", ex.getMessage());
+    return problem(HttpStatus.CONFLICT, "conflict", ex);
   }
 
   @ExceptionHandler(DataIntegrityViolationException.class)
   ProblemDetail handleIntegrity(DataIntegrityViolationException ex) {
-    return problem(HttpStatus.CONFLICT, "conflict", "The request conflicts with existing data");
+    return problem(HttpStatus.CONFLICT, "conflict", text("conflict", "The request conflicts with existing data"));
   }
 
   @ExceptionHandler(InvalidCursorException.class)
   ProblemDetail handleInvalidCursor(InvalidCursorException ex) {
-    return problem(HttpStatus.BAD_REQUEST, "invalid-cursor", ex.getMessage());
+    return problem(HttpStatus.BAD_REQUEST, "invalid-cursor", text("invalid-cursor", ex.getMessage()));
   }
 
   @ExceptionHandler(BusinessRuleException.class)
   ProblemDetail handleBusinessRule(BusinessRuleException ex) {
-    return problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule", ex.getMessage());
+    return problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule", ex);
   }
 
   @ExceptionHandler(StorageUnavailableException.class)
   ProblemDetail handleStorageUnavailable(StorageUnavailableException ex) {
     LOG.warn("Object storage failure", ex);
     return problem(
-      HttpStatus.SERVICE_UNAVAILABLE, "storage-unavailable", "Media storage is unavailable, try again later"
+      HttpStatus.SERVICE_UNAVAILABLE, "storage-unavailable",
+      text("storage-unavailable", "Media storage is unavailable, try again later")
     );
   }
 
@@ -83,14 +87,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(Exception.class)
   ProblemDetail handleUnexpected(Exception ex) {
     LOG.error("Unhandled exception", ex);
-    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal", "Something went wrong on our side");
+    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal", text("internal", "Something went wrong on our side"));
   }
 
   @Override
   protected ResponseEntity<Object> handleMethodArgumentNotValid(
     MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request
   ) {
-    ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "validation", "The request has invalid fields");
+    String detail = text("validation", "The request has invalid fields");
+    ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "validation", detail);
     Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
       .collect(Collectors.toMap(FieldError::getField, this::messageOf, (first, second) -> first));
     body.setProperty("errors", errors);
@@ -99,6 +104,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private String messageOf(FieldError error) {
     return error.getDefaultMessage() == null ? "is invalid" : error.getDefaultMessage();
+  }
+
+  /** Localized detail, plus the error's code for clients that want to react to it. */
+  private ProblemDetail problem(HttpStatus status, String type, WintException ex) {
+    ProblemDetail body = problem(status, type, text(ex.getCode(), ex.getMessage()));
+    body.setProperty("code", ex.getCode());
+    return body;
+  }
+
+  /** {@code error.<code>} in the request's language (Accept-Language), English otherwise. */
+  private String text(String code, @Nullable String english) {
+    String fallback = english == null ? code : english;
+    MessageSource messages = getMessageSource();
+    return messages == null ? fallback
+      : messages.getMessage("error." + code, null, fallback, LocaleContextHolder.getLocale());
   }
 
   private ProblemDetail problem(HttpStatus status, String type, String detail) {

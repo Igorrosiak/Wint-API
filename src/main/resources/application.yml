@@ -18,6 +18,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  messages:
+    basename: messages/errors
+    # English unless the request asks for a language we have (not the server's own locale).
+    fallback-to-system-locale: false
+  web:
+    locale: en
+    locale-resolver: accept-header
   modulith:
     events:
       # Completed event publications are deleted, so the table only holds pending work...

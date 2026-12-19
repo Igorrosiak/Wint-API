@@ -1,8 +1,8 @@
 package com.wint.shared.error;
 
-public class ForbiddenException extends RuntimeException {
+public class ForbiddenException extends WintException {
 
-  public ForbiddenException(String message) {
-    super(message);
+  public ForbiddenException(String code, String message) {
+    super(code, message);
   }
 }

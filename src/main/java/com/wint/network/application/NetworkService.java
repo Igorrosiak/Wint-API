@@ -44,7 +44,7 @@ public class NetworkService {
   /** Idempotent: following someone twice is not an error. */
   public void follow(UUID followerId, UUID followeeId) {
     if (followerId.equals(followeeId)) {
-      throw new BusinessRuleException("You cannot follow yourself");
+      throw new BusinessRuleException("follow.self", "You cannot follow yourself");
     }
     if (!users.exists(followeeId)) {
       throw NotFoundException.of("User", followeeId);

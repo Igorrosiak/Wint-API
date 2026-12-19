@@ -34,6 +34,6 @@ public class CurrentUserIdArgumentResolver implements HandlerMethodArgumentResol
     if (annotation != null && !annotation.required()) {
       return null;
     }
-    throw new UnauthorizedException("Authentication is required");
+    throw new UnauthorizedException("auth.required", "Authentication is required");
   }
 }

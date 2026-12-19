@@ -10,7 +10,7 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 - Social lists use cursor pagination: `?cursor=&limit=` (limit 1–50, default 20) returns `{ "items": [...], "nextCursor": "..." }`; send `nextCursor` back as `cursor` for the next page; it is `null` on the last page. Cursors are opaque.
 - User search uses page numbers (`?page=0&size=20&sort=name`) and returns `{ "content": [...], "page": {...} }`.
 - Fields that can be `null` are declared nullable in the OpenAPI document.
-- Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details:
+- Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details. `detail` and field errors follow `Accept-Language` (English by default, Portuguese available); domain errors also carry a stable `code` (`follow.self`, `user.email-taken`...) for clients that branch on them:
 
 ```json
 {

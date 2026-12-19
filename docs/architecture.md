@@ -84,7 +84,7 @@ sequenceDiagram
 
 | Concern | Implementation |
 |---|---|
-| Errors | `GlobalExceptionHandler` maps domain exceptions to `application/problem+json` (404, 403, 401, 409, 422, 400 with per-field `errors`); errors raised in the security filter chain (401, 403, CSRF, 429) use the same format |
+| Errors | `GlobalExceptionHandler` maps domain exceptions to `application/problem+json` (404, 403, 401, 409, 422, 400 with per-field `errors`); errors raised in the security filter chain (401, 403, CSRF, 429) use the same format. Domain exceptions carry a code; details are localized from `messages/errors*.properties` by `Accept-Language` |
 | Authorization | Ownership checked in the application layer (`Ownership.require`); public reads configured in `SecurityConfig` |
 | Persistence | Flyway migrations, `ddl-auto=validate`, `open-in-view=false`, UUIDv7 ids, audit timestamps and optimistic locking (`@Version`) in `BaseEntity` |
 | Configuration | Typed `@ConfigurationProperties` validated at startup; secrets only from environment variables |
