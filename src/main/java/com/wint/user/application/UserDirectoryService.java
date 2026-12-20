@@ -1,5 +1,6 @@
 package com.wint.user.application;
 
+import com.wint.user.PublicProfile;
 import com.wint.user.UserAccount;
 import com.wint.user.UserCredentials;
 import com.wint.user.UserDirectory;
@@ -66,6 +67,12 @@ class UserDirectoryService implements UserDirectory {
     }
     var lowercase = usernames.stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
     return users.findByUsernamesIgnoreCase(lowercase).stream().map(UserViews::summary).toList();
+  }
+
+  @Override
+  public Optional<PublicProfile> findPublicProfile(String username) {
+    return users.findByUsernameIgnoreCase(username).map(UserViews::profile)
+      .map(p -> new PublicProfile(p.id(), p.name(), p.username(), p.presentation(), p.links(), p.avatarUrl()));
   }
 
   @Override

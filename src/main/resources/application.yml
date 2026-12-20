@@ -105,6 +105,11 @@ wint:
         capacity: 20
         period: 1h
         key: user
+      - name: resume-pdf
+        method: GET
+        path: /api/v1/users/*/resume.pdf
+        capacity: 30
+        period: 10m
       - name: account-token
         method: POST
         path: /api/v1/auth/*/confirm
@@ -119,6 +124,8 @@ wint:
     token: ${GITHUB_TOKEN:}
     ttl: 6h
     timeout: 5s
+  resume:
+    app-url: ${APP_URL:http://localhost:5173}
   account:
     password-reset-ttl: 30m
     email-verification-ttl: 48h

@@ -3,6 +3,7 @@ package com.wint.work.application;
 import com.wint.shared.error.BusinessRuleException;
 import com.wint.shared.error.NotFoundException;
 import com.wint.shared.error.Ownership;
+import com.wint.work.WorkHistory;
 import com.wint.work.domain.Work;
 import com.wint.work.domain.WorkDetails;
 import com.wint.work.domain.WorkRepository;
@@ -15,13 +16,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class WorkService {
+public class WorkService implements WorkHistory {
 
   private final WorkRepository works;
 
   @Transactional(readOnly = true)
   public List<WorkResponse> listByOwner(UUID ownerId) {
     return works.findAllByOwnerIdOrderByStartDateDesc(ownerId).stream().map(WorkResponse::from).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<WorkHistory.Entry> ofOwner(UUID ownerId) {
+    return listByOwner(ownerId).stream().map(work -> new WorkHistory.Entry(work.role(), work.localization(),
+      work.startDate(), work.endDate(), work.occupations(), work.tags())).toList();
   }
 
   public WorkResponse create(UUID currentUserId, WorkRequest request) {

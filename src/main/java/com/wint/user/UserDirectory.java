@@ -25,6 +25,9 @@ public interface UserDirectory {
   /** The users with these usernames, case ignored; unknown usernames are left out. */
   List<UserSummary> findByUsernames(Collection<String> usernames);
 
+  /** What anyone may see of the member with this username, case ignored. */
+  Optional<PublicProfile> findPublicProfile(String username);
+
   /** The most recently registered users, newest first. */
   List<UserSummary> findNewest(int limit);
 }
