@@ -98,6 +98,13 @@ wint:
         capacity: 3
         period: 1h
         key: user
+      # Posts, comments and profiles: /api/v1/{posts,comments,users}/{id}/report.
+      - name: report
+        method: POST
+        path: /api/v1/*/*/report
+        capacity: 20
+        period: 1h
+        key: user
       - name: account-token
         method: POST
         path: /api/v1/auth/*/confirm

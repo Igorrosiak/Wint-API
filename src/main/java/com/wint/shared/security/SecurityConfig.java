@@ -80,6 +80,7 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**", "/api/v1/users").permitAll()
         .requestMatchers(HttpMethod.GET, "/api/v1/users/me/**").authenticated()
         .requestMatchers(HttpMethod.GET, PUBLIC_READS).permitAll()
+        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
         .anyRequest().authenticated())
       .exceptionHandling(handling -> handling.authenticationEntryPoint(errors).accessDeniedHandler(errors))
       .oauth2ResourceServer(server -> server

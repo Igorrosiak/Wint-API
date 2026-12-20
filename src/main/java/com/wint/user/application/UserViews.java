@@ -16,7 +16,7 @@ final class UserViews {
     return new UserAccount(
       user.getId(), user.getName(), user.getUsername(), user.getEmail(),
       user.getBirthDate(), user.getPresentation(), links(user.getLinks()), avatarUrl(user),
-      user.isEmailVerified()
+      user.isEmailVerified(), user.getRole().name()
     );
   }
 

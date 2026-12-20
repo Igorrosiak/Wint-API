@@ -11,7 +11,9 @@ import com.wint.shared.pagination.CursorRequest;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +28,13 @@ public class CommentService {
   private final ApplicationEventPublisher events;
   private final Counter created;
   private final Authors authors;
+  private final Readers readers;
 
   public CommentService(CommentRepository comments, PostRepository posts, PostViews views,
-    ApplicationEventPublisher events, MeterRegistry meters, Authors authors) {
+    ApplicationEventPublisher events, MeterRegistry meters, Authors authors, Readers readers) {
     this.events = events;
     this.authors = authors;
+    this.readers = readers;
     this.comments = comments;
     this.posts = posts;
     this.views = views;
@@ -38,15 +42,20 @@ public class CommentService {
   }
 
   @Transactional(readOnly = true)
-  public CursorPage<CommentView> list(UUID postId, CursorRequest page) {
+  public CursorPage<CommentView> list(UUID postId, @Nullable UUID readerId, CursorRequest page) {
     requirePost(postId);
-    var rows = comments.findByPostIdAndIdLessThanOrderByIdDesc(postId, page.before(), page.fetchSize());
+    Set<UUID> hidden = readers.hiddenAuthors(readerId);
+    var rows = hidden.isEmpty()
+      ? comments.findByPostIdAndIdLessThanOrderByIdDesc(postId, page.before(), page.fetchSize())
+      : comments.findByPostIdAndAuthorIdNotInAndIdLessThanOrderByIdDesc(postId, hidden, page.before(),
+        page.fetchSize());
     return CursorPage.of(rows, page, Comment::getId, views::ofComments);
   }
 
   public CommentView add(UUID postId, UUID authorId, CommentRequest request) {
     authors.requireVerified(authorId);
     UUID postAuthorId = posts.findById(postId).orElseThrow(() -> NotFoundException.of("Post", postId)).getAuthorId();
+    readers.requireNotBlocked(authorId, postAuthorId);
     Comment comment = comments.save(Comment.write(postId, authorId, request.content().strip()));
     created.increment();
     events.publishEvent(

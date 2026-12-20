@@ -40,6 +40,16 @@ class OpenApiContractTest extends IntegrationTest {
       .andExpect(jsonPath("$.components.schemas.UserAccount.properties.name.type").value(not(hasItem("null"))));
   }
 
+  /** A nullable reference is "that schema or null", never "that schema or anything". */
+  @Test
+  void nullableReferencesArePublishedAsReferenceOrNull() throws Exception {
+    mvc.perform(get("/v3/api-docs"))
+      .andExpect(jsonPath("$.components.schemas.ReportView.properties.reporter.anyOf[0]['$ref']")
+        .value("#/components/schemas/UserSummary"))
+      .andExpect(jsonPath("$.components.schemas.ReportView.properties.reporter.anyOf[1].type")
+        .value("null"));
+  }
+
   @Test
   void bearerAuthenticationIsDocumented() throws Exception {
     mvc.perform(get("/v3/api-docs"))

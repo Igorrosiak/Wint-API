@@ -14,6 +14,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -32,11 +33,13 @@ public class PostService {
   private final Counter published;
   private final Counter likes;
   private final Authors authors;
+  private final Readers readers;
 
   public PostService(PostRepository posts, PostViews views, FollowGraph followGraph, Clock clock,
-    ApplicationEventPublisher events, MeterRegistry meters, Authors authors) {
+    ApplicationEventPublisher events, MeterRegistry meters, Authors authors, Readers readers) {
     this.events = events;
     this.authors = authors;
+    this.readers = readers;
     this.posts = posts;
     this.views = views;
     this.followGraph = followGraph;
@@ -55,7 +58,11 @@ public class PostService {
 
   @Transactional(readOnly = true)
   public PostView get(UUID id, @Nullable UUID readerId) {
-    return views.of(load(id), readerId);
+    Post post = load(id);
+    if (readers.hiddenAuthors(readerId).contains(post.getAuthorId())) {
+      throw NotFoundException.of("Post", id);
+    }
+    return views.of(post, readerId);
   }
 
   public PostView edit(UUID id, UUID currentUserId, PostRequest request) {
@@ -75,6 +82,8 @@ public class PostService {
   @Transactional(readOnly = true)
   public CursorPage<PostView> feed(UUID readerId, CursorRequest page) {
     List<UUID> authors = new ArrayList<>(followGraph.followingIds(readerId));
+    // Blocking removes follows asynchronously; until then, the block still hides the posts.
+    authors.removeAll(readers.hiddenAuthors(readerId));
     authors.add(readerId);
     var rows = posts.findByAuthorIdInAndIdLessThanOrderByIdDesc(authors, page.before(), page.fetchSize());
     return CursorPage.of(rows, page, Post::getId, found -> views.of(found, readerId));
@@ -83,12 +92,18 @@ public class PostService {
   /** Everyone's posts, newest first: discovery for readers who follow few people. */
   @Transactional(readOnly = true)
   public CursorPage<PostView> explore(@Nullable UUID readerId, CursorRequest page) {
-    var rows = posts.findByIdLessThanOrderByIdDesc(page.before(), page.fetchSize());
+    Set<UUID> hidden = readers.hiddenAuthors(readerId);
+    var rows = hidden.isEmpty()
+      ? posts.findByIdLessThanOrderByIdDesc(page.before(), page.fetchSize())
+      : posts.findByAuthorIdNotInAndIdLessThanOrderByIdDesc(hidden, page.before(), page.fetchSize());
     return CursorPage.of(rows, page, Post::getId, found -> views.of(found, readerId));
   }
 
   @Transactional(readOnly = true)
   public CursorPage<PostView> byAuthor(UUID authorId, @Nullable UUID readerId, CursorRequest page) {
+    if (readers.hiddenAuthors(readerId).contains(authorId)) {
+      return CursorPage.of(List.of(), page, Post::getId, found -> List.of());
+    }
     var rows = posts.findByAuthorIdAndIdLessThanOrderByIdDesc(authorId, page.before(), page.fetchSize());
     return CursorPage.of(rows, page, Post::getId, found -> views.of(found, readerId));
   }
@@ -96,6 +111,7 @@ public class PostService {
   /** Idempotent, like {@link #unlike}: the client may retry or double-tap safely. */
   public LikeState like(UUID postId, UUID userId) {
     Post post = load(postId);
+    readers.requireNotBlocked(userId, post.getAuthorId());
     if (posts.like(postId, userId) > 0) {
       likes.increment();
       events.publishEvent(new PostLiked(postId, post.getAuthorId(), userId, Excerpts.of(post.getContent())));

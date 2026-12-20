@@ -1,5 +1,6 @@
 package com.wint.notification.application;
 
+import com.wint.moderation.BlockList;
 import com.wint.notification.domain.NewNotification;
 import com.wint.notification.domain.Notification;
 import com.wint.notification.domain.NotificationRepository;
@@ -28,9 +29,11 @@ public class NotificationService {
   private final LiveEvents live;
   private final Clock clock;
   private final MeterRegistry meters;
+  private final BlockList blocks;
 
   public NotificationService(NotificationRepository notifications, UserDirectory users, LiveEvents live, Clock clock,
-    MeterRegistry meters) {
+    MeterRegistry meters, BlockList blocks) {
+    this.blocks = blocks;
     this.notifications = notifications;
     this.users = users;
     this.live = live;
@@ -59,7 +62,7 @@ public class NotificationService {
   /** Stores a notification once and pushes it to the recipient, delivered when this transaction commits. */
   void notify(UUID recipientId, UUID actorId, NotificationType type, @Nullable UUID postId,
     @Nullable UUID commentId, @Nullable String excerpt) {
-    if (recipientId.equals(actorId)) {
+    if (recipientId.equals(actorId) || blocks.between(recipientId, actorId)) {
       return;
     }
     UUID id = UuidV7.next(clock);

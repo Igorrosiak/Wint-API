@@ -13,6 +13,9 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
 
   List<Post> findByIdLessThanOrderByIdDesc(UUID before, Limit limit);
 
+  List<Post> findByAuthorIdNotInAndIdLessThanOrderByIdDesc(Collection<UUID> hiddenAuthorIds, UUID before,
+    Limit limit);
+
   List<Post> findByAuthorIdAndIdLessThanOrderByIdDesc(UUID authorId, UUID before, Limit limit);
 
   List<Post> findByAuthorIdInAndIdLessThanOrderByIdDesc(Collection<UUID> authorIds, UUID before, Limit limit);
