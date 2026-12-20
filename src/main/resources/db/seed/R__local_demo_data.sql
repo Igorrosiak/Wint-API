@@ -311,3 +311,24 @@ insert into post_hashtags (post_id, tag, created_at)
 select distinct p.id, lower(match[1]), p.created_at
 from posts p, regexp_matches(normalize(p.content, NFC), '(?<![[:alnum:]_#&/])#([[:alpha:]][[:alnum:]_]{0,49})', 'g') as match
 on conflict do nothing;
+
+-- Two demo conversations; the latest message from Marina is still unread (V12, ADR-0015).
+insert into conversations (id, user_low, user_high, last_message_id, created_at, updated_at, version) values
+  ('01a28fd1-7a80-7064-9c80-317fa3b1799d', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', '01a28fdf-3620-7166-8b9d-2434e465e150', now() - interval '200 minutes', now() - interval '185 minutes', 0),
+  ('01a28b2b-4b00-73e9-8668-5257bdd640fb', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f998-8210-71a7-b3f4-9249dc28ff90', '01a28b34-72c0-737c-97fc-695a07a0ca6e', now() - interval '1500 minutes', now() - interval '1490 minutes', 0)
+on conflict do nothing;
+
+insert into messages (id, conversation_id, sender_id, body, created_at, updated_at, version) values
+  ('01a28fd1-7a80-7bc8-a3b8-c1e9392456de', '01a28fd1-7a80-7064-9c80-317fa3b1799d', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', 'Oi Marina! Vi seu post sobre 401 x 403, muito bom. Você tem alguma dica de leitura sobre APIs?', now() - interval '200 minutes', now() - interval '200 minutes', 0),
+  ('01a28fda-a240-7bda-ad3c-2d6d1a3d1fa7', '01a28fd1-7a80-7064-9c80-317fa3b1799d', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', 'Oi Alex! Valeu! Recomendo o guia de APIs do Google (AIP) e a RFC 9457, de Problem Details.', now() - interval '190 minutes', now() - interval '190 minutes', 0),
+  ('01a28fdf-3620-7166-8b9d-2434e465e150', '01a28fd1-7a80-7064-9c80-317fa3b1799d', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', 'Se quiser, posso revisar o contrato da sua API depois.', now() - interval '185 minutes', now() - interval '185 minutes', 0),
+  ('01a28b2b-4b00-7081-ac03-1199972a8469', '01a28b2b-4b00-73e9-8668-5257bdd640fb', '01a1f998-8210-71a7-b3f4-9249dc28ff90', 'E aí, Alex! Bem-vindo(a) ao Wint. Qualquer dúvida de React é só chamar.', now() - interval '1500 minutes', now() - interval '1500 minutes', 0),
+  ('01a28b34-72c0-737c-97fc-695a07a0ca6e', '01a28b2b-4b00-73e9-8668-5257bdd640fb', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', 'Valeu, Rafael! Vou aceitar a oferta assim que começar o front.', now() - interval '1490 minutes', now() - interval '1490 minutes', 0)
+on conflict do nothing;
+
+insert into conversation_members (conversation_id, user_id, last_read_message_id) values
+  ('01a28fd1-7a80-7064-9c80-317fa3b1799d', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a28fd1-7a80-7bc8-a3b8-c1e9392456de'),
+  ('01a28fd1-7a80-7064-9c80-317fa3b1799d', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', '01a28fdf-3620-7166-8b9d-2434e465e150'),
+  ('01a28b2b-4b00-73e9-8668-5257bdd640fb', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a28b34-72c0-737c-97fc-695a07a0ca6e'),
+  ('01a28b2b-4b00-73e9-8668-5257bdd640fb', '01a1f998-8210-71a7-b3f4-9249dc28ff90', '01a28b34-72c0-737c-97fc-695a07a0ca6e')
+on conflict do nothing;
