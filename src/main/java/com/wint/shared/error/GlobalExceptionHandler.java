@@ -65,6 +65,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule", ex);
   }
 
+  @ExceptionHandler(UnavailableException.class)
+  ProblemDetail handleUnavailable(UnavailableException ex) {
+    return problem(HttpStatus.SERVICE_UNAVAILABLE, "unavailable", ex);
+  }
+
   @ExceptionHandler(StorageUnavailableException.class)
   ProblemDetail handleStorageUnavailable(StorageUnavailableException ex) {
     LOG.warn("Object storage failure", ex);
