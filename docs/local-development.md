@@ -72,6 +72,7 @@ Runs Checkstyle, every test against throwaway PostgreSQL and S3Mock containers (
 | `STORAGE_ENDPOINT` | *(empty: AWS S3)* | Set for S3-compatible stores (R2, S3Mock); credentials from `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` or the AWS default chain |
 | `OTLP_METRICS_ENABLED` | `false` | Export metrics over OTLP (`OTEL_EXPORTER_OTLP_ENDPOINT` and the standard OpenTelemetry variables apply) |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` | Share of requests traced |
+| `APP_URL` | `http://localhost:5173` | Public address of the web app: links in emails, résumés and public pages |
 | `GITHUB_TOKEN` | *(empty)* | Optional GitHub token (no scopes needed): raises GitHub's limit from 60 to 5,000 requests an hour ([ADR-0013](adr/0013-github-integration.md)) |
 
 ## Container image

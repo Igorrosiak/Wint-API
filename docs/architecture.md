@@ -31,9 +31,10 @@ com.wint
 ├── notification     notifications, live event stream   → reacts to post and network events; uses user, moderation
 ├── mail             transactional email                → reacts to user events
 ├── github           GitHub activity on profiles        → uses user; calls the GitHub REST API
-├── skill            ┐
-├── curriculum       │ profile sections, owned by a user
-├── work             │ (reference the owner by id only)
+├── resume           PDF résumé, public page /u/{name}  → uses user, work, skill, curriculum
+├── skill            ┐ profile sections, owned by a user (reference the owner by id only)
+├── curriculum       │ ← public APIs: SkillList, Portfolio, WorkHistory (read by resume)
+├── work             │
 ├── blog             ┘
 └── recommendation   testimonials between users        → uses user
 ```
@@ -96,6 +97,7 @@ sequenceDiagram
 | Rate limiting | Token buckets per endpoint and client (IP or user) in PostgreSQL via Bucket4j; 429 with `Retry-After` ([ADR-0007](adr/0007-rate-limiting-in-postgresql.md)) |
 | Media | Profile photos validated by content, re-encoded and stored in S3-compatible storage; served with immutable caching ([ADR-0008](adr/0008-object-storage-for-media.md)) |
 | Live events | Server-Sent Events per user, relayed between instances by PostgreSQL `LISTEN/NOTIFY`; notifications created from domain events after commit ([ADR-0009](adr/0009-live-events-and-notifications.md)) |
+| Résumé and public page | PDF drawn with PDFBox; `/u/{username}` rendered by the API with Open Graph tags for link previews, no Next.js ([ADR-0014](adr/0014-resume-pdf-and-public-page.md)) |
 | GitHub | Public repositories and languages from the GitHub API, cached 6 h in PostgreSQL, stale copy served when GitHub fails ([ADR-0013](adr/0013-github-integration.md)) |
 | Mentions and hashtags | Read from the text on every write; mentions notify through an event, tags are an index next to the post, trending ranks by people ([ADR-0012](adr/0012-mentions-and-hashtags.md)) |
 | Moderation | Mutual, silent blocks filtered in the queries; reports with a snapshot, decided once per item by `ADMIN` users ([ADR-0011](adr/0011-blocking-and-reports.md)) |
