@@ -12,8 +12,9 @@ REST API for **Wint**, a social network where tech professionals publish their p
 
 - **Modular monolith** with boundaries verified on every build ([architecture](docs/architecture.md), [ADR-0001](docs/adr/0001-modular-monolith.md))
 - **Stateless auth**: short-lived JWTs and rotating refresh tokens with reuse detection ([authentication](docs/authentication.md))
-- **Social features built to scale**: feed with keyset pagination, trigger-maintained counters, rate limits shared across instances, media in object storage, live notifications over SSE relayed between instances ([ADR-0005](docs/adr/0005-feed-and-keyset-pagination.md) to [0009](docs/adr/0009-live-events-and-notifications.md))
+- **Social features built to scale**: feed with keyset pagination, trigger-maintained counters, rate limits shared across instances, media in object storage, live notifications over SSE relayed between instances ([ADR-0005](docs/adr/0005-feed-and-keyset-pagination.md) to [0009](docs/adr/0009-live-events-and-notifications.md)), direct messages pushed over WebSocket ([ADR-0015](docs/adr/0015-direct-messages-over-websocket.md))
 - **Zero-touch upgrade of legacy databases**: Flyway baseline plus in-place data migration, tested with legacy-shaped data ([ADR-0004](docs/adr/0004-baseline-legacy-schema.md))
+- **Load tested** with k6: reads, writes and live direct messages, with baseline numbers and a race the tests found ([performance](docs/performance.md))
 - **Quality gates that fail the build**: no god files, layering, module boundaries, ≥ 80% coverage ([rules](docs/architecture-rules.md))
 
 ## Quick start
