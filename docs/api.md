@@ -134,6 +134,22 @@ Public reads are personalized (`likedByMe`, `followedByMe`) when an access token
 | 🔒 | PUT | `/notifications/read` | Marks all as read |
 | 🔒 | GET | `/stream` | Server-Sent Events: `ready`, `notification` (`{notification, unreadCount}`), `post` (`{postId, authorId}`, from someone you follow), `read` (`{count}`, read in another tab). Ends after 15 min: reconnect with a fresh token ([ADR-0009](adr/0009-live-events-and-notifications.md)) |
 
+### Direct messages
+
+Only verified members can send; a block in either direction stops new messages and hides the conversation ([ADR-0015](adr/0015-direct-messages-over-websocket.md)).
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔒 | GET | `/conversations?cursor=&limit=` | Your inbox, latest activity first: `{id, other, lastMessage, unread, otherLastReadMessageId}` |
+| 🔒 | POST | `/conversations` | `{recipientId, body}` → `201` with the message; starts the conversation or continues the existing one |
+| 🔒 | GET | `/conversations/unread-count` | `{count}`: conversations with unread messages |
+| 🔒 | GET | `/conversations/with/{userId}` | Your conversation with someone; `404` if none |
+| 🔒 | GET | `/conversations/{id}` | One conversation (`404` unless you are in it) |
+| 🔒 | GET | `/conversations/{id}/messages?cursor=&limit=` | Newest first |
+| 🔒 | POST | `/conversations/{id}/messages` | `{body}` (1–2000 characters) → `201`; 60 sends per 10 min |
+| 🔒 | PUT | `/conversations/{id}/read` | `{messageId}` → `204`; the other member sees it as "seen" |
+|  | WS | `/ws` | WebSocket. Send `{"type":"auth","token":"<access token>"}` first (10 s); then receive `ready`, `message` (`{message}`), `typing` (`{conversationId, userId}`), `read` (`{conversationId, userId, messageId}`), `error` (`{code}`). Send `typing` (`{conversationId}`) and `ping`. Closed with `4401` when the token expires |
+
 ### Profile sections
 
 `skills`, `curriculums`, `works` and `blogs` follow one pattern:

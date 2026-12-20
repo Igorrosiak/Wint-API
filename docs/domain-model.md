@@ -173,6 +173,7 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | `V9__moderation` | `blocks` and `reports` (with the moderation queue index) |
 | `V10__mentions_and_hashtags` | `MENTIONED` notifications and `post_hashtags`, backfilled from existing posts |
 | `V11__github_profiles` | Cache of each member's GitHub overview |
+| `V12__direct_messages` | `conversations` (one per pair), `conversation_members` (read pointers) and `messages` |
 | `db/seed/R__local_demo_data` | Demo data, loaded **only** by the `local` profile |
 
 `LegacyDataMigrationTest` seeds rows in the legacy format and asserts the V2 conversion.

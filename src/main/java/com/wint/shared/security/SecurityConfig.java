@@ -80,6 +80,8 @@ class SecurityConfig {
         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**", "/api/v1/users").permitAll()
         .requestMatchers(HttpMethod.GET, "/api/v1/users/me/**").authenticated()
         .requestMatchers(HttpMethod.GET, PUBLIC_READS).permitAll()
+        // The message socket's handshake: the first frame authenticates (ADR-0015).
+        .requestMatchers(HttpMethod.GET, "/api/v1/ws").permitAll()
         // Public profile pages (ADR-0014), shared as links and read by link-preview crawlers.
         .requestMatchers(HttpMethod.GET, "/u/*").permitAll()
         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

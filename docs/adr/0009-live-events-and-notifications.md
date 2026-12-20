@@ -20,4 +20,4 @@ Users should learn about likes, comments and new followers without reloading, an
 - Delivery is at least once for stored notifications and best effort for live events: a message sent while an instance's listener is reconnecting is lost, and the client refetches when its stream reconnects.
 - `NOTIFY` payloads are capped at 8000 bytes; live payloads are small (a notification view is under 1 kB) and carry no post bodies.
 - Each instance holds one extra database connection for listening.
-- Past a few thousand live messages per second, or when the database should stop carrying this traffic, move the broadcast to Redis pub/sub or a message broker: only `LiveBroadcast` and its listener change.
+- Past a few thousand live messages per second, or when the database should stop carrying this traffic, move the broadcast to Redis pub/sub or a message broker: only `shared.pubsub.PubSub` changes (it also carries direct messages since [ADR-0015](0015-direct-messages-over-websocket.md)).
