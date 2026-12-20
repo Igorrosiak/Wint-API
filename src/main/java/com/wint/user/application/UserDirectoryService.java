@@ -8,6 +8,7 @@ import com.wint.user.domain.User;
 import com.wint.user.domain.UserRepository;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,6 +57,15 @@ class UserDirectoryService implements UserDirectory {
     return users.findAllById(userIds).stream()
       .map(UserViews::summary)
       .collect(Collectors.toMap(UserSummary::id, Function.identity()));
+  }
+
+  @Override
+  public List<UserSummary> findByUsernames(Collection<String> usernames) {
+    if (usernames.isEmpty()) {
+      return List.of();
+    }
+    var lowercase = usernames.stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+    return users.findByUsernamesIgnoreCase(lowercase).stream().map(UserViews::summary).toList();
   }
 
   @Override

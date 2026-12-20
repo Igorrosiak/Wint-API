@@ -39,6 +39,9 @@ public class Notification {
   @Column(name = "post_id")
   private @Nullable UUID postId;
 
+  @Column(name = "comment_id")
+  private @Nullable UUID commentId;
+
   private @Nullable String excerpt;
 
   @Column(name = "created_at")

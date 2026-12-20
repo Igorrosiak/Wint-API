@@ -38,7 +38,7 @@ class SecurityConfig {
 
   /** Anyone may read profiles, posts, articles and media; a bearer token, when sent, personalizes them. */
   private static final String[] PUBLIC_READS = {
-    "/api/v1/users/**", "/api/v1/blogs/**", "/api/v1/posts/**", "/api/v1/media/**",
+    "/api/v1/users/**", "/api/v1/blogs/**", "/api/v1/posts/**", "/api/v1/media/**", "/api/v1/hashtags/**",
   };
 
   private static final RequestMatcher LOGIN = pathPattern(HttpMethod.POST, "/api/v1/auth/login");

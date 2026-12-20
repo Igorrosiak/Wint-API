@@ -31,6 +31,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     """)
   Page<User> search(@Param("query") String query, Pageable pageable);
 
+  @Query("select u from User u where lower(u.username) in :usernames")
+  List<User> findByUsernamesIgnoreCase(@Param("usernames") Collection<String> lowercaseUsernames);
+
   @Query("select u.avatarKey from User u where u.avatarKey in :keys")
   Set<String> findAvatarKeysIn(@Param("keys") Collection<String> keys);
 }
