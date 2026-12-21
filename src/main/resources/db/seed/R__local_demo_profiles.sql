@@ -35,3 +35,30 @@ insert into recommendations (id, recipient_id, author_id, relationship, descript
   ('01a25700-0020-7000-8000-00000000000f', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', 'Trabalhamos no mesmo time', 'Transforma um problema confuso em entregas pequenas e seguras. O código que deixa para trás é fácil de mudar.', now(), now(), 0),
   ('01a25700-0020-7000-8000-000000000010', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f998-8210-71a7-b3f4-9249dc28ff90', 'Colaboramos entre front e back', 'O contrato da API sempre chegava antes da dúvida. Dá gosto de integrar.', now(), now(), 0)
 on conflict do nothing;
+
+-- Followers, and an inbox built from what people really did with the demo post, so ids and authors always match.
+insert into follows (id, follower_id, followee_id, created_at, updated_at) values
+  ('01a25700-0020-7000-8000-000000000011', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', now() - interval '5 hours', now()),
+  ('01a25700-0020-7000-8000-000000000012', '01a1f998-8210-71a7-b3f4-9249dc28ff90', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', now() - interval '4 hours', now()),
+  ('01a25700-0020-7000-8000-000000000013', '01a20e31-f210-792b-888b-28756bad6be2', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', now() - interval '3 hours', now())
+on conflict do nothing;
+
+insert into notifications (id, recipient_id, actor_id, type, post_id, comment_id, excerpt, created_at, read_at) values
+  ('01a25700-0020-7000-8000-000000000014', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', 'USER_FOLLOWED', null, null, null, now() - interval '5 hours', now()),
+  ('01a25700-0020-7000-8000-000000000015', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f998-8210-71a7-b3f4-9249dc28ff90', 'USER_FOLLOWED', null, null, null, now() - interval '4 hours', now()),
+  ('01a25700-0020-7000-8000-000000000016', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a20e31-f210-792b-888b-28756bad6be2', 'USER_FOLLOWED', null, null, null, now() - interval '3 hours', null),
+  ('01a25700-0020-7000-8000-000000000017', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', '01a1f472-2610-7a5a-8306-d03bf38b2ffc', 'POST_LIKED', '01a2899c-cb50-7014-a79e-69335b74c718', null, 'Olá, Wint! Esta é a conta de demonstração. Teste curtir, comentar, seguir e editar o perfil.', now() - interval '40 minutes', null)
+on conflict do nothing;
+
+insert into notifications (id, recipient_id, actor_id, type, post_id, comment_id, excerpt, created_at)
+select '01a25700-0020-7000-8000-000000000018', p.author_id, c.author_id, 'POST_COMMENTED', p.id, c.id, left(c.content, 100), now() - interval '30 minutes'
+from comments c join posts p on p.id = c.post_id
+where c.id = '01a289a4-1e50-753b-bc2b-232c1b347334'
+on conflict do nothing;
+
+-- One open report, so the moderation queue of moderacao@wint.dev has something to decide.
+insert into reports (id, reporter_id, target_type, target_id, target_owner_id, snapshot, reason, details, status, created_at)
+select '01a25700-0020-7000-8000-000000000019', '01a1ef4b-ca10-7809-91c9-bc701e7ea419', 'POST', p.id, p.author_id, p.content, 'MISINFORMATION',
+  'A comparação não vale para tabelas pequenas. Pode confundir quem está começando.', 'OPEN', now() - interval '2 hours'
+from posts p where p.id = '01a28973-9870-7e27-8e0d-8d877a98b9ac'
+on conflict do nothing;
