@@ -127,6 +127,21 @@ class ModerationIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void aDecisionIsNotOverruledFromAnOutdatedQueue() throws Exception {
+    Session ada = users().signUp();
+    Session moderator = moderator();
+    String post = publish(ada, "Worth keeping");
+    report(users().signUp(), "/api/v1/posts/" + post, "SPAM").andExpect(status().isAccepted());
+    String report = this.<String>inQueue(moderator, post, "id").getFirst();
+
+    decide(moderator, report, "DISMISS").andExpect(status().isNoContent());
+    decide(moderator, report, "SUSPEND").andExpect(status().isUnprocessableContent())
+      .andExpect(jsonPath("$.code").value("report.already-decided"));
+
+    as(ada, get("/api/v1/posts/" + post)).andExpect(status().isOk());
+  }
+
+  @Test
   void enoughReportsHideAPostUntilAModeratorDecides() throws Exception {
     Session grace = users().signUp();
     Session moderator = moderator();
