@@ -55,7 +55,7 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | | Method | Path | Notes |
 |---|---|---|---|
 | 🔓 | POST | `/users` | Register `{name, username, email, password, birthDate?}`; emails a verification link |
-| 🔓 | GET | `/users?q=&page=&size=` | Search by name or username |
+| 🔓 | GET | `/users?q=&page=&size=` | Search by name or username, in a fixed order (name); `size` is capped at 50 |
 | 🔓 | GET | `/users/{username}` | Public profile (no email, birth date or credentials) |
 | 🔒 | GET | `/users/me` | Own account, with `emailVerified` and `role` |
 | 🔒 | POST | `/users/me/email-verification` | Sends a new verification link (`202`); `422` if already verified |

@@ -180,6 +180,7 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | `V12__direct_messages` | `conversations` (one per pair), `conversation_members` (read pointers) and `messages` |
 | `V13__account_status` | `users.deactivated_at`, `suspended_at`, `suspended_until`; `hidden_at` on posts and comments |
 | `V14__scheduled_account_deletion` | `users.deletion_due_at` |
-| `db/seed/R__local_demo_data` | Demo data, loaded **only** by the `local` profile |
+| `V15__user_search_indexes` | Trigram indexes for people search |
+| `db/seed/R__local_demo_*` | Demo data, loaded **only** by the `local` profile |
 
 `LegacyDataMigrationTest` seeds rows in the legacy format and asserts the V2 conversion.

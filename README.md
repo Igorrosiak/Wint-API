@@ -2,9 +2,19 @@
 
 [![CI](https://github.com/Igorrosiak/Wint-API/actions/workflows/ci.yml/badge.svg)](https://github.com/Igorrosiak/Wint-API/actions/workflows/ci.yml)
 
-REST API for **Wint**, a social network where tech professionals publish their portfolio: skills, projects, work experience, articles and recommendations.
+REST API for **Wint**, a social network where tech professionals publish their portfolio and talk about their work. The web app is in [Wint-Frontend](https://github.com/Igorrosiak/Wint-Frontend).
 
-> **A legacy modernization case study.** Wint started in 2022 as a course project. In 2026 I treated it like an inherited production system: catalogued every issue, proved the critical bugs with tests *before* touching them, then moved it to a modular architecture with rules the build enforces. The original code is preserved at tag [`legacy-baseline`](../../tree/legacy-baseline); the [modernization log](docs/modernization-log.md) maps each problem to its fix.
+![The Wint feed, served by this API](docs/images/feed.png)
+
+> **An old project, rebuilt to the standard I work at today.** Wint started in 2022 as a course project. In 2026 I treated it like an inherited production system: catalogued every issue, proved the critical bugs with tests *before* touching them, then moved it to a modular architecture with rules the build enforces. The original code is preserved at tag [`legacy-baseline`](../../tree/legacy-baseline); the [modernization log](docs/modernization-log.md) maps each problem to its fix.
+
+| | Before (`legacy-baseline`) | Now |
+|---|---|---|
+| Platform | Java 17, Spring Boot 3.1 | Java 25, Spring Boot 4.2 |
+| Structure | Entities as API contracts, services returning `ResponseEntity` | Modular monolith, boundaries checked by the build |
+| Schema | `ddl-auto=update`, dates as free text | Flyway, with the legacy data migrated in place |
+| Sessions | Token store in memory | Stateless JWTs, rotating refresh tokens with reuse detection |
+| Tests | One, checking that the app starts | 165 unit, integration and architecture tests, ~94% line coverage |
 
 **Stack:** Java 25 · Spring Boot 4.2 · Spring Security (OAuth2 Resource Server) · JPA/Hibernate · PostgreSQL · Flyway · Spring Modulith · OpenTelemetry · Testcontainers · ArchUnit · GitHub Actions
 
@@ -25,4 +35,4 @@ REST API for **Wint**, a social network where tech professionals publish their p
 
 Starts PostgreSQL and object storage with demo data (sign in as `demo@wint.dev` / `wint-demo-2026`). API docs at http://localhost:8080/swagger-ui.html; testing, observability and configuration in [local development](docs/local-development.md).
 
-Frontend: [Wint-Frontend](https://github.com/Igorrosiak/Wint-Frontend)
+To see it working with the web app, needing only Docker: [Wint-Frontend, "Try it"](https://github.com/Igorrosiak/Wint-Frontend#try-it).
