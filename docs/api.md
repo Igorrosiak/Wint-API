@@ -72,6 +72,13 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 |---|---|---|---|
 | 🔓 | GET | `/users/{userId}/github` | `{login, name, profileUrl, publicRepos, followers, languages[{name, repositories}], repositories[{name, description, url, language, stars, forks, pushedAt}], fetchedAt}`. 404 `github.not-linked` or `github.missing`; 503 `github.unavailable` only when nothing is cached ([ADR-0013](adr/0013-github-integration.md)) |
 
+### Résumé and public page
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔓 | GET | `/users/{username}/resume.pdf` | The member's résumé as a PDF download (public data only); 30 per 10 min per address |
+| 🔓 | GET | `/u/{username}` *(outside `/api`)* | Server-rendered HTML page with Open Graph tags, for sharing; 404 page when unknown ([ADR-0014](adr/0014-resume-pdf-and-public-page.md)) |
+
 ### Network
 
 | | Method | Path | Notes |

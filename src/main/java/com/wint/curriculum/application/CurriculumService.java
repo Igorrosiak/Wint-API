@@ -1,9 +1,10 @@
 package com.wint.curriculum.application;
 
-import com.wint.shared.error.NotFoundException;
-import com.wint.shared.error.Ownership;
+import com.wint.curriculum.Portfolio;
 import com.wint.curriculum.domain.Curriculum;
 import com.wint.curriculum.domain.CurriculumRepository;
+import com.wint.shared.error.NotFoundException;
+import com.wint.shared.error.Ownership;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -13,13 +14,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class CurriculumService {
+public class CurriculumService implements Portfolio {
 
   private final CurriculumRepository curriculums;
 
   @Transactional(readOnly = true)
   public List<CurriculumResponse> listByOwner(UUID ownerId) {
     return curriculums.findAllByOwnerIdOrderByCreatedAtAsc(ownerId).stream().map(CurriculumResponse::from).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Portfolio.Entry> ofOwner(UUID ownerId) {
+    return listByOwner(ownerId).stream().map(item -> new Portfolio.Entry(item.name(), item.tag())).toList();
   }
 
   public CurriculumResponse create(UUID currentUserId, CurriculumRequest request) {
