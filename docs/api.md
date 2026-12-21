@@ -91,6 +91,10 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔓 | GET | `/posts/{id}/comments?cursor=&limit=` | Newest first |
 | 🔒 | POST | `/posts/{id}/comments` | `{content}` (≤ 1000 characters) |
 | 🔒 | DELETE | `/comments/{id}` | The comment's author or the post's author |
+| 🔓 | GET | `/hashtags/{tag}/posts?cursor=&limit=` | A tag's posts, newest first; `Java`, `java` and `%23java` are the same tag |
+| 🔓 | GET | `/hashtags/trending` | Up to 10 `{tag, people, posts}` used in the last 7 days, ranked by distinct people |
+
+`@username` in a post or comment notifies that person (`MENTIONED`); `#tag` files the post under the tag. Both are read from the text on every write ([ADR-0012](adr/0012-mentions-and-hashtags.md)).
 
 Public reads are personalized (`likedByMe`, `followedByMe`) when an access token is sent.
 
@@ -112,7 +116,7 @@ Public reads are personalized (`likedByMe`, `followedByMe`) when an access token
 
 | | Method | Path | Notes |
 |---|---|---|---|
-| 🔒 | GET | `/notifications?cursor=&limit=` | Newest first: `{id, type, actor, postId, excerpt, createdAt, read}`; `type` is `POST_LIKED`, `POST_COMMENTED` or `USER_FOLLOWED` |
+| 🔒 | GET | `/notifications?cursor=&limit=` | Newest first: `{id, type, actor, postId, commentId, excerpt, createdAt, read}`; `type` is `POST_LIKED`, `POST_COMMENTED`, `USER_FOLLOWED` or `MENTIONED` (`commentId` set when the mention is in a comment) |
 | 🔒 | GET | `/notifications/unread-count` | `{count}` |
 | 🔒 | PUT | `/notifications/read` | Marks all as read |
 | 🔒 | GET | `/stream` | Server-Sent Events: `ready`, `notification` (`{notification, unreadCount}`), `post` (`{postId, authorId}`, from someone you follow), `read` (`{count}`, read in another tab). Ends after 15 min: reconnect with a fresh token ([ADR-0009](adr/0009-live-events-and-notifications.md)) |

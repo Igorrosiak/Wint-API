@@ -22,6 +22,9 @@ public interface UserDirectory {
 
   Map<UUID, UserSummary> findSummaries(Collection<UUID> userIds);
 
+  /** The users with these usernames, case ignored; unknown usernames are left out. */
+  List<UserSummary> findByUsernames(Collection<String> usernames);
+
   /** The most recently registered users, newest first. */
   List<UserSummary> findNewest(int limit);
 }

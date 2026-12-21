@@ -29,10 +29,12 @@ public class CommentService {
   private final Counter created;
   private final Authors authors;
   private final Readers readers;
+  private final Mentions mentions;
 
   public CommentService(CommentRepository comments, PostRepository posts, PostViews views,
-    ApplicationEventPublisher events, MeterRegistry meters, Authors authors, Readers readers) {
+    ApplicationEventPublisher events, MeterRegistry meters, Authors authors, Readers readers, Mentions mentions) {
     this.events = events;
+    this.mentions = mentions;
     this.authors = authors;
     this.readers = readers;
     this.comments = comments;
@@ -61,6 +63,7 @@ public class CommentService {
     events.publishEvent(
       new PostCommented(comment.getId(), postId, postAuthorId, authorId, Excerpts.of(comment.getContent()))
     );
+    mentions.announce(postId, comment.getId(), authorId, comment.getContent());
     return views.ofComments(List.of(comment)).getFirst();
   }
 

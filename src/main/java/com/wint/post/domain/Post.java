@@ -1,10 +1,16 @@
 package com.wint.post.domain;
 
 import com.wint.shared.persistence.BaseEntity;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -36,10 +42,18 @@ public class Post extends BaseEntity {
   @Column(name = "comment_count", insertable = false, updatable = false)
   private int commentCount;
 
+  /** Read from the content on every write, so a post's tags never drift from its text. */
+  @Getter(AccessLevel.NONE)
+  @ElementCollection
+  @CollectionTable(name = "post_hashtags", joinColumns = @JoinColumn(name = "post_id"))
+  @Column(name = "tag", length = PostText.MAX_HASHTAG_LENGTH)
+  private Set<String> hashtags = new HashSet<>();
+
   public static Post publish(UUID authorId, String content) {
     Post post = new Post();
     post.authorId = authorId;
     post.content = content;
+    post.hashtags.addAll(PostText.hashtags(content));
     return post;
   }
 
@@ -47,7 +61,15 @@ public class Post extends BaseEntity {
     if (!newContent.equals(content)) {
       content = newContent;
       editedAt = now;
+      // retainAll + addAll, not clear + addAll: unchanged tags keep their row, and their created_at.
+      Set<String> tags = PostText.hashtags(newContent);
+      hashtags.retainAll(tags);
+      hashtags.addAll(tags);
     }
+  }
+
+  public Set<String> getHashtags() {
+    return Collections.unmodifiableSet(hashtags);
   }
 
   public boolean isAuthoredBy(UUID userId) {

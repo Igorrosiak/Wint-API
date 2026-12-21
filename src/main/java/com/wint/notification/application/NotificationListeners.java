@@ -2,6 +2,7 @@ package com.wint.notification.application;
 
 import com.wint.network.UserFollowed;
 import com.wint.notification.domain.NotificationType;
+import com.wint.post.PeopleMentioned;
 import com.wint.post.PostCommented;
 import com.wint.post.PostLiked;
 import com.wint.post.PostPublished;
@@ -36,6 +37,15 @@ class NotificationListeners {
   @ApplicationModuleListener
   void on(UserFollowed event) {
     notifications.notify(event.followeeId(), event.followerId(), NotificationType.USER_FOLLOWED, null, null, null);
+  }
+
+  /** One notification per person, post and comment: an edit that keeps the mention does not repeat it. */
+  @ApplicationModuleListener
+  void on(PeopleMentioned event) {
+    for (var mentionedId : event.mentionedIds()) {
+      notifications.notify(mentionedId, event.authorId(), NotificationType.MENTIONED, event.postId(),
+        event.commentId(), event.excerpt());
+    }
   }
 
   /** New posts are not stored as notifications: connected followers get a live "post" event. */

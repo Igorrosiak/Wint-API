@@ -82,7 +82,7 @@ public class NotificationService {
       .map(row -> {
         UserSummary actor = actors.get(row.getActorId());
         return actor == null ? null : new NotificationView(row.getId(), row.getType(), actor, row.getPostId(),
-          row.getExcerpt(), row.getCreatedAt(), row.isRead());
+          row.getCommentId(), row.getExcerpt(), row.getCreatedAt(), row.isRead());
       })
       .filter(Objects::nonNull)
       .toList();

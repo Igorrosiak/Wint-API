@@ -34,10 +34,12 @@ public class PostService {
   private final Counter likes;
   private final Authors authors;
   private final Readers readers;
+  private final Mentions mentions;
 
   public PostService(PostRepository posts, PostViews views, FollowGraph followGraph, Clock clock,
-    ApplicationEventPublisher events, MeterRegistry meters, Authors authors, Readers readers) {
+    ApplicationEventPublisher events, MeterRegistry meters, Authors authors, Readers readers, Mentions mentions) {
     this.events = events;
+    this.mentions = mentions;
     this.authors = authors;
     this.readers = readers;
     this.posts = posts;
@@ -53,6 +55,7 @@ public class PostService {
     Post post = posts.save(Post.publish(authorId, request.content().strip()));
     published.increment();
     events.publishEvent(new PostPublished(post.getId(), authorId));
+    mentions.announce(post.getId(), null, authorId, post.getContent());
     return views.of(post, authorId);
   }
 
@@ -68,6 +71,8 @@ public class PostService {
   public PostView edit(UUID id, UUID currentUserId, PostRequest request) {
     Post post = loadAuthored(id, currentUserId);
     post.edit(request.content().strip(), clock.instant());
+    // Everyone mentioned is announced again; the notifier tells each person once per post.
+    mentions.announce(post.getId(), null, currentUserId, post.getContent());
     return views.of(post, currentUserId);
   }
 
