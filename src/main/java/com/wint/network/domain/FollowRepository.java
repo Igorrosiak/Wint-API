@@ -13,6 +13,13 @@ public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
   boolean existsByFollowerIdAndFolloweeId(UUID followerId, UUID followeeId);
 
+  /** Idempotent: returns 0 when the follow already exists, also when two requests arrive together. */
+  @Modifying
+  @Query(nativeQuery = true, value = """
+    insert into follows (id, follower_id, followee_id) values (:id, :followerId, :followeeId)
+    on conflict on constraint uq_follows_pair do nothing""")
+  int insertOnce(@Param("id") UUID id, @Param("followerId") UUID followerId, @Param("followeeId") UUID followeeId);
+
   @Modifying
   @Query("delete from Follow f where f.followerId = :followerId and f.followeeId = :followeeId")
   int unfollow(@Param("followerId") UUID followerId, @Param("followeeId") UUID followeeId);

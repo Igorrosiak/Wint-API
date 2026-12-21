@@ -10,10 +10,12 @@ import com.wint.shared.error.ForbiddenException;
 import com.wint.shared.error.NotFoundException;
 import com.wint.shared.pagination.CursorPage;
 import com.wint.shared.pagination.CursorRequest;
+import com.wint.shared.persistence.UuidV7;
 import com.wint.user.UserDirectory;
 import com.wint.user.UserSummary;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -36,12 +38,14 @@ public class NetworkService {
   private final UserDirectory users;
   private final ApplicationEventPublisher events;
   private final BlockList blocks;
+  private final Clock clock;
   private final Counter followsCreated;
 
   public NetworkService(FollowRepository follows, UserDirectory users, ApplicationEventPublisher events,
-    BlockList blocks, MeterRegistry meters) {
+    BlockList blocks, Clock clock, MeterRegistry meters) {
     this.events = events;
     this.blocks = blocks;
+    this.clock = clock;
     this.follows = follows;
     this.users = users;
     this.followsCreated = meters.counter("wint.follows.created");
@@ -58,8 +62,7 @@ public class NetworkService {
     if (blocks.between(followerId, followeeId)) {
       throw new ForbiddenException("moderation.blocked", "You cannot interact with this user");
     }
-    if (!follows.existsByFollowerIdAndFolloweeId(followerId, followeeId)) {
-      follows.save(Follow.of(followerId, followeeId));
+    if (follows.insertOnce(UuidV7.next(clock), followerId, followeeId) > 0) {
       followsCreated.increment();
       events.publishEvent(new UserFollowed(followerId, followeeId));
     }
