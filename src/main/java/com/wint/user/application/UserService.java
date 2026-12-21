@@ -12,7 +12,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @RequiredArgsConstructor
 public class UserService {
+
+  private static final int MAX_SEARCH_SIZE = 50;
+  /** The id breaks ties, so people who share a name never repeat or vanish between pages. */
+  private static final Sort BY_NAME = Sort.by("name", "id");
 
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
@@ -53,8 +58,14 @@ public class UserService {
   }
 
   @Transactional(readOnly = true)
-  public Page<UserProfile> search(String query, Pageable pageable) {
-    return users.searchActive(query == null ? "" : query.trim(), clock.instant(), pageable).map(UserViews::profile);
+  public Page<UserProfile> search(String query, int page, int size) {
+    var request = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_SEARCH_SIZE), BY_NAME);
+    return users.searchActive(literal(query.trim()), clock.instant(), request).map(UserViews::profile);
+  }
+
+  /** What people type is text to look for, not a LIKE pattern: "a_b" must not match "axb". */
+  private static String literal(String text) {
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
   }
 
   public UserAccount updateProfile(UUID userId, UpdateProfileRequest request) {

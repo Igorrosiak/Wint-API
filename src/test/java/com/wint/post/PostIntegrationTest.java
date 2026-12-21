@@ -1,6 +1,7 @@
 package com.wint.post;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -171,6 +172,11 @@ class PostIntegrationTest extends IntegrationTest {
     mvc.perform(put("/api/v1/posts/" + id + "/like").header("Authorization", leaving.bearer()));
     comment(leaving, id, "Bye");
 
+    // The like and the comment are still becoming notifications, which lock the same rows in another
+    // order. The deletion job retries after such a deadlock; a plain delete has to wait for them.
+    await().until(() -> jdbc.queryForObject(
+      "select count(*) from event_publication where serialized_event like ?", Integer.class,
+      "%" + leaving.id() + "%") == 0);
     jdbc.update("delete from users where id = ?", leaving.id());
 
     mvc.perform(get("/api/v1/posts/" + id))

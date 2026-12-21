@@ -17,8 +17,6 @@ import java.io.IOException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -50,12 +48,17 @@ class UserController {
     return userService.register(request);
   }
 
+  /**
+   * Sorted by name, always. Binding Spring's Pageable here would let anyone order people by a
+   * private column ({@code sort=email}) and read it from the order.
+   */
   @GetMapping
   Page<UserProfile> search(
-    @RequestParam(name = "q", required = false) String query,
-    @PageableDefault(size = 20, sort = "name") Pageable pageable
+    @RequestParam(name = "q", defaultValue = "") String query,
+    @RequestParam(defaultValue = "0") int page,
+    @RequestParam(defaultValue = "20") int size
   ) {
-    return userService.search(query, pageable);
+    return userService.search(query, page, size);
   }
 
   @GetMapping("/{username}")

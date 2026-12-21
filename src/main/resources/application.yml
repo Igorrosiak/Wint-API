@@ -35,7 +35,8 @@ spring:
     multipart:
       # Photos are re-encoded to at most 400x400; this only caps what reaches the decoder.
       max-file-size: 5MB
-      max-request-size: 5MB
+      # Above the file limit: a multipart body also carries its boundaries and part headers.
+      max-request-size: 6MB
   docker:
     compose:
       enabled: false
@@ -79,6 +80,18 @@ wint:
         path: /api/v1/posts/**
         capacity: 30
         period: 10m
+        key: user
+      - name: profile-content
+        method: POST
+        path: /api/v1/{section:blogs|skills|works|curriculums}
+        capacity: 60
+        period: 10m
+        key: user
+      - name: recommendation
+        method: POST
+        path: /api/v1/users/*/recommendations
+        capacity: 20
+        period: 1h
         key: user
       - name: avatar
         method: PUT
@@ -137,6 +150,8 @@ wint:
     token: ${GITHUB_TOKEN:}
     ttl: 6h
     timeout: 5s
+    # After a failure or the hourly limit, how long to answer from the cache alone.
+    pause: 1m
   resume:
     app-url: ${APP_URL:http://localhost:5173}
   moderation:

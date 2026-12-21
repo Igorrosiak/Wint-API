@@ -56,8 +56,9 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
   @Modifying
   @Query(nativeQuery = true, value = """
     update conversation_members
-    set last_read_message_id = greatest(coalesce(last_read_message_id, :messageId), :messageId)
+    set last_read_message_id = :messageId
     where conversation_id = :conversationId and user_id = :userId
+      and (last_read_message_id is null or last_read_message_id < :messageId)
     """)
   int markRead(@Param("conversationId") UUID conversationId, @Param("userId") UUID userId,
     @Param("messageId") UUID messageId);

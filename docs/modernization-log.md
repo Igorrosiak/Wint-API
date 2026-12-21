@@ -57,4 +57,4 @@ Status: ✅ resolved · 🟡 partially resolved · ⏳ planned
 | ARCH-08 | Field injection | ✅ | Constructor injection; rule R6 |
 | ARCH-09 | CORS configured twice, hard-coded | ✅ | Single configuration from `CORS_ALLOWED_ORIGINS` |
 | ARCH-10 | Capitalized, misspelled packages (`Entitys`) | ✅ | `com.wint.<module>.{web,application,domain}` |
-| ARCH-12 | Almost no tests, no CI | ✅ | 157 integration, unit and architecture tests, ~95% line coverage, GitHub Actions + CodeQL + Dependabot |
+| ARCH-12 | Almost no tests, no CI | ✅ | 168 integration, unit and architecture tests, ~94% line coverage, GitHub Actions + CodeQL + Dependabot |

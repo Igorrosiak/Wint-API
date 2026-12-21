@@ -20,11 +20,4 @@ public class Block extends BaseEntity {
 
   @Column(name = "blocked_id", nullable = false, updatable = false)
   private UUID blockedId;
-
-  public static Block of(UUID blockerId, UUID blockedId) {
-    Block block = new Block();
-    block.blockerId = blockerId;
-    block.blockedId = blockedId;
-    return block;
-  }
 }

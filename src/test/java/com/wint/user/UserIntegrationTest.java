@@ -1,5 +1,6 @@
 package com.wint.user;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,7 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.wint.support.IntegrationTest;
 import com.wint.support.TestUsers;
 import com.wint.support.TestUsers.Session;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
 class UserIntegrationTest extends IntegrationTest {
@@ -80,6 +84,62 @@ class UserIntegrationTest extends IntegrationTest {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.content[*].username", hasItem(session.username())))
       .andExpect(jsonPath("$.page.size").value(5));
+  }
+
+  @Test
+  void searchIgnoresAnyOrderTheClientAsksFor() throws Exception {
+    // Sorting by a private column would reveal it: this used to order people by password hash.
+    String byName = searchContent("name");
+
+    assertThat(searchContent("passwordHash")).isEqualTo(byName);
+    assertThat(searchContent("not-a-field")).isEqualTo(byName);
+  }
+
+  private String searchContent(String sort) throws Exception {
+    return mvc.perform(get("/api/v1/users").param("sort", sort + ",desc"))
+      .andExpect(status().isOk())
+      .andReturn().getResponse().getContentAsString();
+  }
+
+  @Test
+  void searchCapsThePageSize() throws Exception {
+    mvc.perform(get("/api/v1/users").param("size", "2000").param("page", "-1"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.page.size").value(50))
+      .andExpect(jsonPath("$.page.number").value(0));
+  }
+
+  @Test
+  void searchTakesWildcardsLiterally() throws Exception {
+    Session session = users().signUp();
+
+    for (String wildcard : List.of("%", "\\", session.username().replaceFirst("^u", "_"))) {
+      mvc.perform(get("/api/v1/users").param("q", wildcard))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page.totalElements").value(0));
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"ftp://example.com/me", "file:///etc/passwd", "not a url"})
+  void profileLinksMustBeWebAddresses(String link) throws Exception {
+    Session session = users().signUp();
+    String body = "{\"name\":\"Ada\",\"links\":{\"github\":\"%s\"}}".formatted(link);
+
+    mvc.perform(put("/api/v1/users/me").header("Authorization", session.bearer())
+        .contentType(MediaType.APPLICATION_JSON).content(body))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.errors['links.github']").exists());
+  }
+
+  @Test
+  void profileLinksHaveAMaximumLength() throws Exception {
+    Session session = users().signUp();
+    String body = "{\"name\":\"Ada\",\"links\":{\"github\":\"https://github.com/%s\"}}".formatted("a".repeat(255));
+
+    mvc.perform(put("/api/v1/users/me").header("Authorization", session.bearer())
+        .contentType(MediaType.APPLICATION_JSON).content(body))
+      .andExpect(status().isBadRequest());
   }
 
   @Test

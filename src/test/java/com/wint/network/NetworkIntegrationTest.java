@@ -13,8 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.wint.support.IntegrationTest;
 import com.wint.support.TestUsers.Session;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -35,6 +38,20 @@ class NetworkIntegrationTest extends IntegrationTest {
     mvc.perform(get("/api/v1/users/" + grace.id() + "/follow-stats"))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.followedByMe").value(false));
+  }
+
+  @Test
+  void followingTwiceAtTheSameTimeIsNotAnError() throws Exception {
+    Session ada = users().signUp();
+    Session grace = users().signUp();
+    List<Callable<Integer>> clicks = Collections.nCopies(8,
+      () -> follow(ada, grace.id()).andReturn().getResponse().getStatus());
+
+    try (var together = Executors.newFixedThreadPool(clicks.size())) {
+      for (var answer : together.invokeAll(clicks)) {
+        assertThat(answer.get()).isEqualTo(204);
+      }
+    }
   }
 
   @Test

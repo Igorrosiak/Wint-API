@@ -15,6 +15,13 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
   long countByRecipientIdAndReadAtIsNull(UUID recipientId);
 
+  /**
+   * Held until the transaction ends. Without it, two notifications arriving together each count
+   * only themselves, and the badge the recipient sees stops one short.
+   */
+  @Query(nativeQuery = true, value = "select 1 from pg_advisory_xact_lock(hashtextextended(:inbox, 0))")
+  Integer lockInbox(@Param("inbox") String inbox);
+
   @Modifying
   @Query("update Notification n set n.readAt = :now where n.recipientId = :recipientId and n.readAt is null")
   int markAllRead(@Param("recipientId") UUID recipientId, @Param("now") Instant now);

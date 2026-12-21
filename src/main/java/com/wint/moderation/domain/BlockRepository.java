@@ -25,6 +25,13 @@ public interface BlockRepository extends JpaRepository<Block, UUID> {
                                          or (blocker_id = :other and blocked_id = :one))""")
   boolean existsBetween(@Param("one") UUID one, @Param("other") UUID other);
 
+  /** Idempotent: returns 0 when the block already exists, also when two requests arrive together. */
+  @Modifying
+  @Query(nativeQuery = true, value = """
+    insert into blocks (id, blocker_id, blocked_id) values (:id, :blockerId, :blockedId)
+    on conflict on constraint uq_blocks_pair do nothing""")
+  int insertOnce(@Param("id") UUID id, @Param("blockerId") UUID blockerId, @Param("blockedId") UUID blockedId);
+
   @Modifying
   @Query("delete from Block b where b.blockerId = :blockerId and b.blockedId = :blockedId")
   int unblock(@Param("blockerId") UUID blockerId, @Param("blockedId") UUID blockedId);

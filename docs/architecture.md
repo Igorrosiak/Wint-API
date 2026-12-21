@@ -93,7 +93,7 @@ sequenceDiagram
 | Authorization | Ownership checked in the application layer (`Ownership.require`); public reads configured in `SecurityConfig` |
 | Persistence | Flyway migrations, `ddl-auto=validate`, `open-in-view=false`, UUIDv7 ids, audit timestamps and optimistic locking (`@Version`) in `BaseEntity` |
 | Configuration | Typed `@ConfigurationProperties` validated at startup; secrets only from environment variables |
-| Pagination | Social lists (feed, posts, comments, followers) use **keyset cursors** over UUIDv7 ids ([ADR-0005](adr/0005-feed-and-keyset-pagination.md)); user search uses `Pageable` |
+| Pagination | Social lists (feed, posts, comments, followers) use **keyset cursors** over UUIDv7 ids ([ADR-0005](adr/0005-feed-and-keyset-pagination.md)); user search uses page numbers in a fixed order, never a client-chosen sort column |
 | Counters | Like and comment counts are denormalized on `posts` and kept by PostgreSQL triggers ([ADR-0006](adr/0006-counters-maintained-by-triggers.md)) |
 | Rate limiting | Token buckets per endpoint and client (IP or user) in PostgreSQL via Bucket4j; 429 with `Retry-After` ([ADR-0007](adr/0007-rate-limiting-in-postgresql.md)) |
 | Media | Profile photos validated by content, re-encoded and stored in S3-compatible storage; served with immutable caching ([ADR-0008](adr/0008-object-storage-for-media.md)) |

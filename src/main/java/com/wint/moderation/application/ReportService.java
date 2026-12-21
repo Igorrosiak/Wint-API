@@ -88,6 +88,10 @@ public class ReportService implements ContentReports {
   /** Decides every open report about the same content at once. */
   public void decide(UUID reportId, UUID moderatorId, ReportDecision decision) {
     Report report = reports.findById(reportId).orElseThrow(() -> NotFoundException.of("Report", reportId));
+    if (report.getStatus() != ReportStatus.OPEN) {
+      // A queue left open on another screen must not undo what a colleague decided.
+      throw new BusinessRuleException("report.already-decided", "This report was already decided");
+    }
     ReportTarget type = report.getTargetType();
     boolean dismiss = decision.verdict() == ReportDecision.Verdict.DISMISS;
     if (decision.verdict() == ReportDecision.Verdict.REMOVE && type == ReportTarget.USER) {

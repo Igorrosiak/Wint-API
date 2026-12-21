@@ -34,6 +34,9 @@ public class GitHubService {
   private final Clock clock;
   private final MeterRegistry meters;
 
+  /** Insisting while GitHub is down or limiting us only delays pages and prolongs the limit. */
+  private volatile Instant pausedUntil = Instant.EPOCH;
+
   public GitHubService(UserDirectory users, CachedGitHubProfileRepository cache, GitHubApi github,
     GitHubProperties properties, JsonMapper json, Clock clock, MeterRegistry meters) {
     this.users = users;
@@ -53,16 +56,24 @@ public class GitHubService {
       count("hit");
       return read(cached.get());
     }
+    if (now.isBefore(pausedUntil)) {
+      return staleOrUnavailable(cached, login);
+    }
     try {
       count("miss");
       return store(userId, login, github.fetch(login), now);
     } catch (GitHubUnavailableException ex) {
       LOG.warn("GitHub did not answer for {}: {}", login, ex.getMessage());
-      return cached.filter(stale -> stale.describes(login)).map(stale -> {
-        count("stale");
-        return read(stale);
-      }).orElseThrow(() -> new UnavailableException("github.unavailable", "GitHub is unavailable"));
+      pausedUntil = now.plus(properties.pause());
+      return staleOrUnavailable(cached, login);
     }
+  }
+
+  private GitHubOverview staleOrUnavailable(Optional<CachedGitHubProfile> cached, String login) {
+    return cached.filter(stale -> stale.describes(login)).map(stale -> {
+      count("stale");
+      return read(stale);
+    }).orElseThrow(() -> new UnavailableException("github.unavailable", "GitHub is unavailable"));
   }
 
   private String loginOf(UUID userId) {

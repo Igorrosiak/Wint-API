@@ -20,11 +20,4 @@ public class Follow extends BaseEntity {
 
   @Column(name = "followee_id", nullable = false, updatable = false)
   private UUID followeeId;
-
-  public static Follow of(UUID followerId, UUID followeeId) {
-    Follow follow = new Follow();
-    follow.followerId = followerId;
-    follow.followeeId = followeeId;
-    return follow;
-  }
 }

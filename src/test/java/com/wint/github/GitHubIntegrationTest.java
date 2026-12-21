@@ -19,6 +19,8 @@ class GitHubIntegrationTest extends IntegrationTest {
   @DynamicPropertySource
   static void github(DynamicPropertyRegistry registry) {
     registry.add("wint.github.api-url", GITHUB::url);
+    // The pause after a failure would reach the other tests; GitHubServiceTest covers it.
+    registry.add("wint.github.pause", () -> "0s");
   }
 
   @Test

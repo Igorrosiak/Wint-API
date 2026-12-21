@@ -8,8 +8,10 @@ import com.wint.shared.error.BusinessRuleException;
 import com.wint.shared.error.NotFoundException;
 import com.wint.shared.pagination.CursorPage;
 import com.wint.shared.pagination.CursorRequest;
+import com.wint.shared.persistence.UuidV7;
 import com.wint.user.UserDirectory;
 import com.wint.user.UserSummary;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,7 @@ public class BlockService implements BlockList {
   private final BlockRepository blocks;
   private final UserDirectory users;
   private final ApplicationEventPublisher events;
+  private final Clock clock;
 
   /** Idempotent. Any follow between the two is removed. */
   public void block(UUID blockerId, UUID blockedId) {
@@ -42,8 +45,7 @@ public class BlockService implements BlockList {
     if (!users.exists(blockedId)) {
       throw NotFoundException.of("User", blockedId);
     }
-    if (!blocks.existsByBlockerIdAndBlockedId(blockerId, blockedId)) {
-      blocks.save(Block.of(blockerId, blockedId));
+    if (blocks.insertOnce(UuidV7.next(clock), blockerId, blockedId) > 0) {
       events.publishEvent(new UserBlocked(blockerId, blockedId));
     }
   }
