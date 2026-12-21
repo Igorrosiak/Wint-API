@@ -42,6 +42,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     """)
   List<User> findSuspended(@Param("now") Instant now, @Param("before") UUID before, Limit limit);
 
+  @Query("select u.id from User u where u.deletionDueAt <= :now order by u.deletionDueAt")
+  List<UUID> findDueForDeletion(@Param("now") Instant now, Limit limit);
+
   @Query("select u from User u where lower(u.username) in :usernames")
   List<User> findByUsernamesIgnoreCase(@Param("usernames") Collection<String> lowercaseUsernames);
 

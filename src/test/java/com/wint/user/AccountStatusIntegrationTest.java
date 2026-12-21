@@ -22,7 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Deactivating, deleting and suspending accounts, and what everyone else sees meanwhile (ADR-0016). */
+/** Deactivating and suspending accounts, and what everyone else sees meanwhile (ADR-0016). */
 class AccountStatusIntegrationTest extends IntegrationTest {
 
   private static final String CONFIRMED = "{\"password\":\"" + TestUsers.PASSWORD + "\"}";
@@ -61,23 +61,6 @@ class AccountStatusIntegrationTest extends IntegrationTest {
     mvc.perform(get("/api/v1/users/" + ada.username())).andExpect(status().isOk());
     assertThat(ids(grace, "/api/v1/posts?limit=50")).contains(adaPost);
     as(grace, get("/api/v1/conversations/unread-count")).andExpect(jsonPath("$.count").value(1));
-  }
-
-  @Test
-  void deletingTheAccountIsPermanent() throws Exception {
-    Session ada = users().signUp();
-    Session grace = users().signUp();
-    String adaPost = publish(ada, "Adeus");
-    send(ada, post("/api/v1/conversations"), message(grace)).andExpect(status().isCreated());
-
-    send(ada, post("/api/v1/users/me/deletion"), CONFIRMED).andExpect(status().isNoContent());
-
-    assertThat(jdbc.queryForObject("select count(*) from users where id = ?", Integer.class, ada.id())).isZero();
-    assertThat(jdbc.queryForObject("select count(*) from messages where sender_id = ?", Integer.class, ada.id()))
-      .isZero();
-    mvc.perform(get("/api/v1/posts/" + adaPost)).andExpect(status().isNotFound());
-    login(ada).andExpect(status().isUnauthorized());
-    send(ada, post("/api/v1/posts"), "{\"content\":\"?\"}").andExpect(status().isUnauthorized());
   }
 
   @Test

@@ -141,10 +141,12 @@ wint:
     app-url: ${APP_URL:http://localhost:5173}
   moderation:
     # Open reports, by different members with a confirmed email, that hide a post or comment.
-    auto-hide-after: 3
+    auto-hide-after: 10
   account:
     password-reset-ttl: 30m
     email-verification-ttl: 48h
+    # After asking to delete an account, signing in within this time brings it back.
+    deletion-grace-period: 14d
   storage:
     bucket: ${STORAGE_BUCKET:wint-media}
     region: ${STORAGE_REGION:us-east-1}

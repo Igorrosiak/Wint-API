@@ -22,6 +22,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 class ModerationIntegrationTest extends IntegrationTest {
 
+  /** Matches wint.moderation.auto-hide-after. */
+  private static final int REPORTS_TO_HIDE = 10;
   private static final Duration WAIT = Duration.ofSeconds(10);
 
   @Test
@@ -130,11 +132,12 @@ class ModerationIntegrationTest extends IntegrationTest {
     Session moderator = moderator();
     String post = publish(grace, "Polêmica");
     // Unconfirmed accounts may report, but do not count towards hiding.
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
       report(users().signUpUnverified(), "/api/v1/posts/" + post, "SPAM").andExpect(status().isAccepted());
     }
-    report(users().signUp(), "/api/v1/posts/" + post, "SPAM");
-    report(users().signUp(), "/api/v1/posts/" + post, "SPAM");
+    for (int i = 1; i < REPORTS_TO_HIDE; i++) {
+      report(users().signUp(), "/api/v1/posts/" + post, "SPAM").andExpect(status().isAccepted());
+    }
     assertThat(hiddenInQueue(moderator, post)).containsOnly(false);
     mvc.perform(get("/api/v1/posts/" + post)).andExpect(status().isOk());
 
@@ -159,7 +162,7 @@ class ModerationIntegrationTest extends IntegrationTest {
     Session grace = users().signUp();
     String post = publish(ada, "Conversa");
     String comment = JsonPath.read(comment(grace, post).andReturn().getResponse().getContentAsString(), "$.id");
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < REPORTS_TO_HIDE; i++) {
       report(users().signUp(), "/api/v1/comments/" + comment, "HARASSMENT").andExpect(status().isAccepted());
     }
 

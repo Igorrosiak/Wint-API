@@ -8,6 +8,7 @@ import com.wint.user.application.AvatarService;
 import com.wint.user.application.ChangePasswordRequest;
 import com.wint.user.application.PasswordConfirmation;
 import com.wint.user.application.RegisterUserRequest;
+import com.wint.user.application.ScheduledDeletion;
 import com.wint.user.application.UpdateProfileRequest;
 import com.wint.user.application.UserProfile;
 import com.wint.user.application.UserService;
@@ -96,10 +97,14 @@ class UserController {
     accountStatus.deactivate(userId, confirmation);
   }
 
-  /** Permanent. A POST because it carries the password, which a DELETE body may lose on the way. */
+  /**
+   * Hides the account now and deletes it after a grace period; signing in before cancels that.
+   * A POST because it carries the password, which a DELETE body may lose on the way.
+   */
   @PostMapping("/me/deletion")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void delete(@CurrentUserId UUID userId, @RequestBody @Valid PasswordConfirmation confirmation) {
-    accountStatus.delete(userId, confirmation);
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  ScheduledDeletion scheduleDeletion(@CurrentUserId UUID userId,
+    @RequestBody @Valid PasswordConfirmation confirmation) {
+    return accountStatus.scheduleDeletion(userId, confirmation);
   }
 }

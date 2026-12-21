@@ -59,6 +59,10 @@ public class User extends BaseEntity {
   @Column(name = "deactivated_at")
   private @Nullable Instant deactivatedAt;
 
+  /** When a deactivated account is deleted for good; null unless its owner asked for that. */
+  @Column(name = "deletion_due_at")
+  private @Nullable Instant deletionDueAt;
+
   @Column(name = "suspended_at")
   private @Nullable Instant suspendedAt;
 
@@ -92,8 +96,20 @@ public class User extends BaseEntity {
     deactivatedAt = now;
   }
 
+  /** Out of sight now, deleted once {@code dueAt} comes. */
+  public void scheduleDeletion(Instant now, Instant dueAt) {
+    deactivate(now);
+    deletionDueAt = dueAt;
+  }
+
+  /** Undoes a deactivation and calls off a scheduled deletion. */
   public void reactivate() {
     deactivatedAt = null;
+    deletionDueAt = null;
+  }
+
+  public boolean isDueForDeletion(Instant now) {
+    return deletionDueAt != null && !now.isBefore(deletionDueAt);
   }
 
   /** Replaces any suspension already in force. */

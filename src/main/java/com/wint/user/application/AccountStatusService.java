@@ -37,15 +37,18 @@ public class AccountStatusService implements AccountAccess, AccountSuspensions {
   private final ApplicationEventPublisher events;
   private final Clock clock;
   private final MeterRegistry meters;
+  private final AccountProperties properties;
 
   public AccountStatusService(UserRepository users, UserService userService, AvatarCleanup avatarCleanup,
-    ApplicationEventPublisher events, Clock clock, MeterRegistry meters) {
+    ApplicationEventPublisher events, Clock clock, MeterRegistry meters,
+    AccountProperties properties) {
     this.users = users;
     this.userService = userService;
     this.avatarCleanup = avatarCleanup;
     this.events = events;
     this.clock = clock;
     this.meters = meters;
+    this.properties = properties;
   }
 
   /** Hides the account until its owner signs in again. Nothing is deleted. */
@@ -56,10 +59,27 @@ public class AccountStatusService implements AccountAccess, AccountSuspensions {
     close(userId, "deactivated");
   }
 
-  /** Deletes the account and, by foreign key, everything it owns. There is no way back. */
-  public void delete(UUID userId, PasswordConfirmation confirmation) {
+  /** Hides the account now and deletes it after the grace period, unless its owner signs in before. */
+  public ScheduledDeletion scheduleDeletion(UUID userId, PasswordConfirmation confirmation) {
     User user = userService.load(userId);
     userService.requirePassword(user, confirmation.password());
+    Instant now = clock.instant();
+    Instant dueAt = now.plus(properties.deletionGracePeriod());
+    user.scheduleDeletion(now, dueAt);
+    close(userId, "deletion-scheduled");
+    return new ScheduledDeletion(dueAt);
+  }
+
+  /**
+   * Deletes the account and, by foreign key, everything it owns. Checks the date again: the owner
+   * may have come back since the job listed the account. If they do so meanwhile, the version check
+   * makes one of the two fail.
+   */
+  void deleteIfDue(UUID userId) {
+    users.findById(userId).filter(user -> user.isDueForDeletion(clock.instant())).ifPresent(this::delete);
+  }
+
+  private void delete(User user) {
     users.delete(user);
     if (user.getAvatarKey() != null) {
       avatarCleanup.deleteAfterCommit(user.getAvatarKey());

@@ -6,7 +6,8 @@ import java.util.UUID;
 public interface AccountAccess {
 
   /**
-   * Lets a user in after their password was checked. A deactivated account becomes active again;
+   * Lets a user in after their password was checked. A deactivated account becomes active again, even if
+   * it was waiting to be deleted;
    * a suspended one is refused.
    */
   void enter(UUID userId);

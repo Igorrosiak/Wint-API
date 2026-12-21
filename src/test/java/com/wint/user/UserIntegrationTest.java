@@ -1,7 +1,6 @@
 package com.wint.user;
 
 import static org.hamcrest.Matchers.hasItem;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -121,23 +120,5 @@ class UserIntegrationTest extends IntegrationTest {
         .contentType(MediaType.APPLICATION_JSON)
         .content("{\"currentPassword\":\"wrong-password\",\"newPassword\":\"a-brand-new-password\"}"))
       .andExpect(status().isUnprocessableContent());
-  }
-
-  @Test
-  void deletingAccountRemovesProfileAndOwnedData() throws Exception {
-    Session session = users().signUp();
-    mvc.perform(post("/api/v1/skills").header("Authorization", session.bearer())
-        .contentType(MediaType.APPLICATION_JSON)
-        .content("{\"name\":\"Java\",\"description\":\"Backend\",\"icon\":\"java\"}"))
-      .andExpect(status().isCreated());
-
-    mvc.perform(post("/api/v1/users/me/deletion").header("Authorization", session.bearer())
-        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"" + TestUsers.PASSWORD + "\"}"))
-      .andExpect(status().isNoContent());
-
-    mvc.perform(get("/api/v1/users/" + session.username())).andExpect(status().isNotFound());
-    mvc.perform(get("/api/v1/users/" + session.id() + "/skills")).andExpect(status().isNotFound());
-    assertThat(jdbc.queryForObject("select count(*) from skills where user_id = ?", Integer.class, session.id()))
-      .isZero();
   }
 }

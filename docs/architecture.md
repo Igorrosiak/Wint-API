@@ -103,7 +103,7 @@ sequenceDiagram
 | GitHub | Public repositories and languages from the GitHub API, cached 6 h in PostgreSQL, stale copy served when GitHub fails ([ADR-0013](adr/0013-github-integration.md)) |
 | Mentions and hashtags | Read from the text on every write; mentions notify through an event, tags are an index next to the post, trending ranks by people ([ADR-0012](adr/0012-mentions-and-hashtags.md)) |
 | Moderation | Mutual, silent blocks filtered in the queries; reports with a snapshot, decided once per item by `ADMIN` users ([ADR-0011](adr/0011-blocking-and-reports.md)) |
-| Account status | Inactive accounts are absent from `UserDirectory`; content is hidden after 3 independent reports, suspensions are decided by a person ([ADR-0016](adr/0016-account-status-and-automatic-hiding.md)) |
+| Account status | Inactive accounts are absent from `UserDirectory`; a deletion waits 14 days, and signing in cancels it; content is hidden after 10 independent reports, suspensions are decided by a person ([ADR-0016](adr/0016-account-status-and-automatic-hiding.md)) |
 | Email | Password reset and email verification links, single use and stored hashed; sent after commit through the outbox, by SMTP (Mailpit locally) ([ADR-0010](adr/0010-account-emails.md)) |
 | Contract | Nullability published from JSpecify `@Nullable` so generated clients type it |
 | Observability | OpenTelemetry metrics and traces over OTLP (HTTP, JDBC, business counters such as `wint.posts.published`); trace ids in logs |
