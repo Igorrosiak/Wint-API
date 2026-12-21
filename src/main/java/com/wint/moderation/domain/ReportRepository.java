@@ -36,6 +36,23 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
     where r.status = com.wint.moderation.domain.ReportStatus.OPEN and r.targetId in :targetIds group by r.targetId""")
   List<TargetCount> countOpenByTarget(@Param("targetIds") Collection<UUID> targetIds);
 
+  interface OpenReporter {
+    UUID getTargetId();
+
+    UUID getReporterId();
+  }
+
+  /** Who reported these posts and comments and still waits for a decision. */
+  @Query("""
+    select r.targetId as targetId, r.reporterId as reporterId from Report r
+    where r.status = com.wint.moderation.domain.ReportStatus.OPEN and r.targetId in :targetIds
+      and r.targetType <> com.wint.moderation.ReportTarget.USER""")
+  List<OpenReporter> findOpenReporters(@Param("targetIds") Collection<UUID> targetIds);
+
+  /** Held until the transaction ends, so two reports at once see each other when they are counted. */
+  @Query(nativeQuery = true, value = "select 1 from pg_advisory_xact_lock(hashtextextended(:target, 0))")
+  Integer lockTarget(@Param("target") String target);
+
   /** Resolves every open report about the same content at once: one decision per target. */
   @Modifying
   @Query("""

@@ -2,6 +2,7 @@ package com.wint.auth.application;
 
 import com.wint.shared.error.UnauthorizedException;
 import com.wint.shared.security.SecurityProperties;
+import com.wint.user.AccountAccess;
 import com.wint.user.UserCredentials;
 import com.wint.user.UserDirectory;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
   private final UserDirectory users;
+  private final AccountAccess access;
   private final PasswordEncoder passwordEncoder;
   private final AccessTokenIssuer accessTokens;
   private final RefreshTokenService refreshTokens;
@@ -30,6 +32,8 @@ public class AuthService {
     if (credentials == null || !matches) {
       throw new UnauthorizedException("auth.bad-credentials", "Invalid email or password");
     }
+    // Only now: whether an account is suspended is told to its owner, not to whoever has the email.
+    access.enter(credentials.userId());
     return sessionFor(credentials, refreshTokens.issueNewFamily(credentials.userId()));
   }
 
@@ -39,6 +43,7 @@ public class AuthService {
       throw new UnauthorizedException("auth.refresh-missing", "Missing refresh token");
     }
     RefreshTokenService.Issued rotated = refreshTokens.rotate(refreshToken);
+    access.requireActive(rotated.userId());
     return sessionFor(users.getCredentials(rotated.userId()), rotated);
   }
 

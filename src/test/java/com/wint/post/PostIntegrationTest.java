@@ -171,8 +171,7 @@ class PostIntegrationTest extends IntegrationTest {
     mvc.perform(put("/api/v1/posts/" + id + "/like").header("Authorization", leaving.bearer()));
     comment(leaving, id, "Bye");
 
-    mvc.perform(delete("/api/v1/users/me").header("Authorization", leaving.bearer()))
-      .andExpect(status().isNoContent());
+    jdbc.update("delete from users where id = ?", leaving.id());
 
     mvc.perform(get("/api/v1/posts/" + id))
       .andExpect(jsonPath("$.likeCount").value(0))

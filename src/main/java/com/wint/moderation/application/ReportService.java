@@ -1,5 +1,6 @@
 package com.wint.moderation.application;
 
+import com.wint.moderation.ContentHidden;
 import com.wint.moderation.ContentRemoved;
 import com.wint.moderation.ContentReports;
 import com.wint.moderation.ReportRequest;
@@ -13,10 +14,12 @@ import com.wint.shared.error.NotFoundException;
 import com.wint.shared.pagination.CursorPage;
 import com.wint.shared.pagination.CursorRequest;
 import com.wint.shared.persistence.UuidV7;
+import com.wint.user.AccountSuspensions;
 import com.wint.user.UserDirectory;
 import com.wint.user.UserSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +41,13 @@ public class ReportService implements ContentReports {
   private final ApplicationEventPublisher events;
   private final Clock clock;
   private final MeterRegistry meters;
+  private final AutoHide autoHide;
+  private final AccountSuspensions suspensions;
 
   public ReportService(ReportRepository reports, UserDirectory users, ApplicationEventPublisher events, Clock clock,
-    MeterRegistry meters) {
+    MeterRegistry meters, AutoHide autoHide, AccountSuspensions suspensions) {
+    this.autoHide = autoHide;
+    this.suspensions = suspensions;
     this.reports = reports;
     this.users = users;
     this.events = events;
@@ -58,6 +65,7 @@ public class ReportService implements ContentReports {
     if (reports.insertOnce(Report.open(UuidV7.next(clock), filing, clock.instant())) > 0) {
       meters.counter("wint.reports.filed", "target", content.type().name(), "reason", request.reason().name())
         .increment();
+      autoHide.onReport(content.type(), content.id());
     }
   }
 
@@ -80,15 +88,28 @@ public class ReportService implements ContentReports {
   /** Decides every open report about the same content at once. */
   public void decide(UUID reportId, UUID moderatorId, ReportDecision decision) {
     Report report = reports.findById(reportId).orElseThrow(() -> NotFoundException.of("Report", reportId));
-    boolean remove = decision.verdict() == ReportDecision.Verdict.REMOVE;
-    if (remove && report.getTargetType() == ReportTarget.USER) {
+    ReportTarget type = report.getTargetType();
+    boolean dismiss = decision.verdict() == ReportDecision.Verdict.DISMISS;
+    if (decision.verdict() == ReportDecision.Verdict.REMOVE && type == ReportTarget.USER) {
       throw new BusinessRuleException("report.cannot-remove-user", "Profiles cannot be removed from the queue");
     }
-    ReportStatus status = remove ? ReportStatus.UPHELD : ReportStatus.DISMISSED;
-    reports.resolveAll(report.getTargetType(), report.getTargetId(), status, clock.instant(), moderatorId);
-    if (remove) {
-      events.publishEvent(new ContentRemoved(report.getTargetType(), report.getTargetId()));
+    if (decision.verdict() == ReportDecision.Verdict.SUSPEND) {
+      suspendOwner(report, decision.suspensionDays());
     }
+    ReportStatus status = dismiss ? ReportStatus.DISMISSED : ReportStatus.UPHELD;
+    reports.resolveAll(type, report.getTargetId(), status, clock.instant(), moderatorId);
+    if (type != ReportTarget.USER) {
+      events.publishEvent(dismiss
+        ? new ContentHidden(type, report.getTargetId(), false)
+        : new ContentRemoved(type, report.getTargetId()));
+    }
+  }
+
+  private void suspendOwner(Report report, @Nullable Integer days) {
+    if (report.getTargetOwnerId() == null) {
+      throw new BusinessRuleException("report.owner-gone", "This account no longer exists");
+    }
+    suspensions.suspend(report.getTargetOwnerId(), days == null ? null : Duration.ofDays(days));
   }
 
   private List<ReportView> views(List<Report> rows) {
@@ -99,14 +120,15 @@ public class ReportService implements ContentReports {
         people.add(report.getTargetOwnerId());
       }
     });
-    Map<UUID, UserSummary> summaries = users.findSummaries(people);
+    Map<UUID, UserSummary> summaries = users.findSummariesOfAnyStatus(people);
+    Set<UUID> hidden = autoHide.hiddenAmong(rows.stream().map(Report::getTargetId).toList());
     Map<UUID, Long> counts = reports.countOpenByTarget(rows.stream().map(Report::getTargetId).toList()).stream()
       .collect(Collectors.toMap(ReportRepository.TargetCount::getTargetId, ReportRepository.TargetCount::getReports));
     return rows.stream().map(report -> new ReportView(
       report.getId(), report.getTargetType(), report.getTargetId(),
       report.getTargetOwnerId() == null ? null : summaries.get(report.getTargetOwnerId()),
       report.getSnapshot(), report.getReason(), report.getDetails(), summaries.get(report.getReporterId()),
-      report.getCreatedAt(), counts.getOrDefault(report.getTargetId(), 1L)
+      report.getCreatedAt(), counts.getOrDefault(report.getTargetId(), 1L), hidden.contains(report.getTargetId())
     )).toList();
   }
 

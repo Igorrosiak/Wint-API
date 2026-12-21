@@ -68,14 +68,15 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     """)
   List<ReadMarker> findReadMarkers(@Param("conversationIds") Collection<UUID> conversationIds);
 
-  /** Conversations whose latest message the member has not read, leaving out hidden people. */
+  /** Whom the member has unread messages from, leaving out hidden people. */
   @Query(nativeQuery = true, value = """
-    select count(*) from conversation_members m join conversations c on c.id = m.conversation_id
+    select case when c.user_low = :userId then c.user_high else c.user_low end
+    from conversation_members m join conversations c on c.id = m.conversation_id
     where m.user_id = :userId and c.last_message_id is not null
       and (m.last_read_message_id is null or c.last_message_id > m.last_read_message_id)
       and c.user_low not in (:hidden) and c.user_high not in (:hidden)
     """)
-  long countUnread(@Param("userId") UUID userId, @Param("hidden") Collection<UUID> hidden);
+  List<UUID> findUnreadFrom(@Param("userId") UUID userId, @Param("hidden") Collection<UUID> hidden);
 
   interface ReadMarker {
     UUID getConversationId();

@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * A report in the moderation queue.
  *
  * @param openReportsOnTarget how many people reported the same content and wait for a decision
+ * @param hidden whether those reports hid the post or comment until the decision
  */
 public record ReportView(
   UUID id,
@@ -22,6 +23,7 @@ public record ReportView(
   @Nullable String details,
   @Nullable UserSummary reporter,
   Instant createdAt,
-  long openReportsOnTarget
+  long openReportsOnTarget,
+  boolean hidden
 ) {
 }

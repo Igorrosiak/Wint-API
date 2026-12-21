@@ -1,6 +1,6 @@
 # ADR-0011: Blocking and reporting, in a moderation module
 
-- Status: accepted
+- Status: accepted; the consequences about suspension and automatic hiding are superseded by [ADR-0016](0016-account-status-and-automatic-hiding.md)
 - Date: 2026-12-19
 
 ## Context

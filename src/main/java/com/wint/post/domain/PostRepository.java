@@ -38,7 +38,7 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
   @Query(nativeQuery = true, value = """
     select h.tag as tag, count(distinct p.author_id) as people, count(*) as posts
     from post_hashtags h join posts p on p.id = h.post_id
-    where h.created_at > :since
+    where h.created_at > :since and p.hidden_at is null
     group by h.tag
     order by people desc, posts desc, h.tag
     limit :limit

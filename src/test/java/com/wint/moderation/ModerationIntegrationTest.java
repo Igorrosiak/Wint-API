@@ -22,6 +22,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 class ModerationIntegrationTest extends IntegrationTest {
 
+  /** Matches wint.moderation.auto-hide-after. */
+  private static final int REPORTS_TO_HIDE = 10;
   private static final Duration WAIT = Duration.ofSeconds(10);
 
   @Test
@@ -122,6 +124,65 @@ class ModerationIntegrationTest extends IntegrationTest {
     String after = as(moderator, get("/api/v1/admin/reports?limit=50")).andReturn().getResponse().getContentAsString();
     assertThat(JsonPath.<List<String>>read(after, "$.items[*].targetId")).contains(comment)
       .doesNotContain(grace.id().toString());
+  }
+
+  @Test
+  void enoughReportsHideAPostUntilAModeratorDecides() throws Exception {
+    Session grace = users().signUp();
+    Session moderator = moderator();
+    String post = publish(grace, "Polêmica");
+    // Unconfirmed accounts may report, but do not count towards hiding.
+    for (int i = 0; i < 2; i++) {
+      report(users().signUpUnverified(), "/api/v1/posts/" + post, "SPAM").andExpect(status().isAccepted());
+    }
+    for (int i = 1; i < REPORTS_TO_HIDE; i++) {
+      report(users().signUp(), "/api/v1/posts/" + post, "SPAM").andExpect(status().isAccepted());
+    }
+    assertThat(hiddenInQueue(moderator, post)).containsOnly(false);
+    mvc.perform(get("/api/v1/posts/" + post)).andExpect(status().isOk());
+
+    report(users().signUp(), "/api/v1/posts/" + post, "HATE").andExpect(status().isAccepted());
+
+    await().atMost(WAIT).untilAsserted(() ->
+      mvc.perform(get("/api/v1/posts/" + post)).andExpect(status().isNotFound()));
+    assertThat(postIds(moderator, "/api/v1/posts?limit=50")).doesNotContain(post);
+    as(moderator, put("/api/v1/posts/" + post + "/like")).andExpect(status().isNotFound());
+    as(grace, get("/api/v1/posts/" + post)).andExpect(jsonPath("$.underReview").value(true));
+    assertThat(hiddenInQueue(moderator, post)).containsOnly(true);
+
+    decide(moderator, reportOn(moderator, post), "DISMISS").andExpect(status().isNoContent());
+
+    await().atMost(WAIT).untilAsserted(() ->
+      mvc.perform(get("/api/v1/posts/" + post)).andExpect(jsonPath("$.underReview").value(false)));
+  }
+
+  @Test
+  void enoughReportsHideACommentFromEveryoneButItsAuthor() throws Exception {
+    Session ada = users().signUp();
+    Session grace = users().signUp();
+    String post = publish(ada, "Conversa");
+    String comment = JsonPath.read(comment(grace, post).andReturn().getResponse().getContentAsString(), "$.id");
+    for (int i = 0; i < REPORTS_TO_HIDE; i++) {
+      report(users().signUp(), "/api/v1/comments/" + comment, "HARASSMENT").andExpect(status().isAccepted());
+    }
+
+    await().atMost(WAIT).untilAsserted(() ->
+      as(ada, get("/api/v1/posts/" + post + "/comments")).andExpect(jsonPath("$.items").isEmpty()));
+    as(grace, get("/api/v1/posts/" + post + "/comments"))
+      .andExpect(jsonPath("$.items[0].underReview").value(true));
+  }
+
+  private String reportOn(Session moderator, String targetId) throws Exception {
+    return this.<String>inQueue(moderator, targetId, "id").getFirst();
+  }
+
+  private List<Boolean> hiddenInQueue(Session moderator, String targetId) throws Exception {
+    return inQueue(moderator, targetId, "hidden");
+  }
+
+  private <T> List<T> inQueue(Session moderator, String targetId, String field) throws Exception {
+    String queue = as(moderator, get("/api/v1/admin/reports?limit=50")).andReturn().getResponse().getContentAsString();
+    return JsonPath.read(queue, "$.items[?(@.targetId == '" + targetId + "')]." + field);
   }
 
   private Session moderator() throws Exception {

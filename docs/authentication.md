@@ -67,10 +67,11 @@ Browsers attach cookies by themselves, so the two requests authenticated by the 
 | `POST /auth/logout` | Revokes the family of the presented token, clears the cookie |
 | `PUT /users/me/password` | `user` publishes `PasswordChanged`; `auth` revokes all of the user's refresh tokens |
 | `POST /auth/password-reset/confirm` | Same as a password change: every session ends |
-| `DELETE /users/me` | Tokens are deleted by the `ON DELETE CASCADE` foreign key |
+| `POST /users/me/deactivation`, a suspension | `user` publishes `AccountClosed`; `auth` revokes all of the user's refresh tokens. Writes with a leftover access token are refused at once |
+| `POST /users/me/deletion` | The same; 14 days later the tokens go with the account (`ON DELETE CASCADE`) |
 | Daily job | Deletes expired rows (`wint.security.refresh-token.cleanup-cron`) |
 
-Access tokens are not revocable: they expire within 15 minutes. If immediate revocation is ever required, add a deny-list keyed by `jti` in Redis.
+Access tokens are not revocable: they expire within 15 minutes. Until then a closed account can only read ([ADR-0016](adr/0016-account-status-and-automatic-hiding.md)). If immediate revocation is ever required, add a deny-list keyed by `jti` in Redis.
 
 ## Forgotten passwords and email verification
 

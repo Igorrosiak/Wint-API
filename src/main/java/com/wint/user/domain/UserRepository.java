@@ -1,5 +1,6 @@
 package com.wint.user.domain;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -22,14 +23,27 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
   boolean existsByUsernameIgnoreCase(String username);
 
-  List<User> findAllByOrderByCreatedAtDesc(Limit limit);
+  /** {@link User#isActive} in JPQL, for the queries that page over everyone. */
+  String ACTIVE = "u.deactivatedAt is null and (u.suspendedAt is null or u.suspendedUntil <= :now)";
+
+  @Query("select u from User u where " + ACTIVE + " order by u.createdAt desc")
+  List<User> findNewestActive(@Param("now") Instant now, Limit limit);
+
+  @Query("select u from User u where " + ACTIVE + """
+     and (lower(u.name) like lower(concat('%', :query, '%'))
+       or lower(u.username) like lower(concat('%', :query, '%')))
+    """)
+  Page<User> searchActive(@Param("query") String query, @Param("now") Instant now, Pageable pageable);
 
   @Query("""
     select u from User u
-    where lower(u.name) like lower(concat('%', :query, '%'))
-       or lower(u.username) like lower(concat('%', :query, '%'))
+    where u.suspendedAt is not null and (u.suspendedUntil is null or u.suspendedUntil > :now) and u.id < :before
+    order by u.id desc
     """)
-  Page<User> search(@Param("query") String query, Pageable pageable);
+  List<User> findSuspended(@Param("now") Instant now, @Param("before") UUID before, Limit limit);
+
+  @Query("select u.id from User u where u.deletionDueAt <= :now order by u.deletionDueAt")
+  List<UUID> findDueForDeletion(@Param("now") Instant now, Limit limit);
 
   @Query("select u from User u where lower(u.username) in :usernames")
   List<User> findByUsernamesIgnoreCase(@Param("usernames") Collection<String> lowercaseUsernames);

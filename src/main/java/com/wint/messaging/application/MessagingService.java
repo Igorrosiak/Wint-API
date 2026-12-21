@@ -57,9 +57,7 @@ public class MessagingService {
     if (senderId.equals(recipientId)) {
       throw new BusinessRuleException("message.self", "You cannot message yourself");
     }
-    if (!users.exists(recipientId)) {
-      throw NotFoundException.of("User", recipientId);
-    }
+    requireReachable(recipientId);
     UUID[] pair = Conversation.ordered(senderId, recipientId);
     conversations.insertIfAbsent(UuidV7.next(clock), pair[0], pair[1]);
     Conversation conversation = conversations.findByUserLowAndUserHigh(pair[0], pair[1]).orElseThrow();
@@ -80,7 +78,8 @@ public class MessagingService {
 
   @Transactional(readOnly = true)
   public ConversationView conversation(UUID userId, UUID conversationId) {
-    return views.of(List.of(load(conversationId, userId)), userId).getFirst();
+    return views.of(List.of(load(conversationId, userId)), userId).stream().findFirst()
+      .orElseThrow(() -> NotFoundException.of("Conversation", conversationId));
   }
 
   /** The conversation with {@code otherId}, if they ever talked. */
@@ -89,7 +88,7 @@ public class MessagingService {
     UUID[] pair = Conversation.ordered(userId, otherId);
     return conversations.findByUserLowAndUserHigh(pair[0], pair[1])
       .filter(found -> found.getLastMessageId() != null && !blocks.between(userId, otherId))
-      .map(found -> views.of(List.of(found), userId).getFirst());
+      .flatMap(found -> views.of(List.of(found), userId).stream().findFirst());
   }
 
   @Transactional(readOnly = true)
@@ -113,7 +112,9 @@ public class MessagingService {
 
   @Transactional(readOnly = true)
   public UnreadConversations unread(UUID userId) {
-    return new UnreadConversations(conversations.countUnread(userId, views.hiddenFrom(userId)));
+    // Through the directory, so a conversation the inbox leaves out (inactive account) is not counted.
+    List<UUID> from = conversations.findUnreadFrom(userId, views.hiddenFrom(userId));
+    return new UnreadConversations(users.findSummaries(from).size());
   }
 
   /** "Is typing…", sent to the other member only. Silently dropped across a block. */
@@ -130,6 +131,7 @@ public class MessagingService {
       throw new ForbiddenException("message.unverified", "Confirm your email address to send messages");
     }
     UUID otherId = conversation.otherThan(senderId);
+    requireReachable(otherId);
     if (blocks.between(senderId, otherId)) {
       throw new ForbiddenException("moderation.blocked", "You cannot interact with this user");
     }
@@ -141,6 +143,12 @@ public class MessagingService {
     sent.increment();
     relay.message(List.of(senderId, otherId), message.getId());
     return MessageView.of(message);
+  }
+
+  private void requireReachable(UUID userId) {
+    if (!users.exists(userId)) {
+      throw NotFoundException.of("User", userId);
+    }
   }
 
   private Conversation load(UUID conversationId, UUID userId) {

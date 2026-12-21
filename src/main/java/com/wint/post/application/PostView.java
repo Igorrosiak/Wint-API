@@ -14,6 +14,8 @@ public record PostView(
   @Nullable Instant editedAt,
   int likeCount,
   int commentCount,
-  boolean likedByMe
+  boolean likedByMe,
+  /** Hidden from everyone but its author, who is the only one to get it, while reports are reviewed. */
+  boolean underReview
 ) {
 }

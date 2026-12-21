@@ -114,6 +114,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   /** Localized detail, plus the error's code for clients that want to react to it. */
   private ProblemDetail problem(HttpStatus status, String type, WintException ex) {
     ProblemDetail body = problem(status, type, text(ex.getCode(), ex.getMessage()));
+    ex.getDetails().forEach(body::setProperty);
     body.setProperty("code", ex.getCode());
     return body;
   }

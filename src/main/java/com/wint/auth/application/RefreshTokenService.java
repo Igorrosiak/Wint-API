@@ -5,6 +5,7 @@ import com.wint.auth.domain.RefreshTokenRepository;
 import com.wint.shared.error.UnauthorizedException;
 import com.wint.shared.security.OpaqueTokens;
 import com.wint.shared.security.SecurityProperties;
+import com.wint.user.AccountClosed;
 import com.wint.user.PasswordChanged;
 import java.time.Clock;
 import java.time.Instant;
@@ -55,6 +56,11 @@ class RefreshTokenService {
 
   @EventListener
   void onPasswordChanged(PasswordChanged event) {
+    tokens.revokeAllOfUser(event.userId(), clock.instant());
+  }
+
+  @EventListener
+  void onAccountClosed(AccountClosed event) {
     tokens.revokeAllOfUser(event.userId(), clock.instant());
   }
 
