@@ -15,6 +15,8 @@ import com.wint.support.IntegrationTest;
 import com.wint.support.TestUsers.Session;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -93,6 +95,30 @@ class NotificationIntegrationTest extends IntegrationTest {
       .contains("event:ready")
       .contains("event:post", postId)
       .contains("event:notification", "USER_FOLLOWED", "\"unreadCount\":1"));
+  }
+
+  @Test
+  void theBadgeCountsNotificationsThatArriveTogether() throws Exception {
+    Session ada = users().signUp();
+    List<Session> followers = List.of(
+      users().signUp(), users().signUp(), users().signUp(), users().signUp(), users().signUp());
+    MockHttpServletResponse stream = mvc.perform(get("/api/v1/stream").header("Authorization", ada.bearer())
+        .accept(MediaType.TEXT_EVENT_STREAM))
+      .andExpect(request().asyncStarted())
+      .andReturn().getResponse();
+
+    try (var together = Executors.newFixedThreadPool(followers.size())) {
+      for (Session follower : followers) {
+        together.submit(() -> {
+          follow(follower, ada);
+          return null;
+        });
+      }
+    }
+
+    await().atMost(WAIT).untilAsserted(() -> assertThat(Pattern.compile("\"unreadCount\":(\\d+)")
+      .matcher(stream.getContentAsString()).results().map(count -> count.group(1)))
+      .containsExactly("1", "2", "3", "4", "5"));
   }
 
   @Test

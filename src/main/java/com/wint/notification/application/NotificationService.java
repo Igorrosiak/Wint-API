@@ -65,6 +65,7 @@ public class NotificationService {
     if (recipientId.equals(actorId) || blocks.between(recipientId, actorId)) {
       return;
     }
+    notifications.lockInbox("inbox:" + recipientId);
     UUID id = UuidV7.next(clock);
     var created = new NewNotification(id, recipientId, actorId, type, postId, commentId, excerpt, clock.instant());
     if (!notifications.insertOnce(created)) {
