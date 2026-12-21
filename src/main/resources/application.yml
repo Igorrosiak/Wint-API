@@ -105,6 +105,12 @@ wint:
         capacity: 20
         period: 1h
         key: user
+      - name: messages
+        method: POST
+        path: /api/v1/conversations/**
+        capacity: 60
+        period: 10m
+        key: user
       - name: resume-pdf
         method: GET
         path: /api/v1/users/*/resume.pdf
