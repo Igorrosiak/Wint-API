@@ -1,5 +1,6 @@
 package com.wint.user.application;
 
+import com.wint.shared.validation.WebUrls;
 import com.wint.user.SocialLinksView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,11 +14,11 @@ public record UpdateProfileRequest(
 ) {
 
   public record SocialLinksRequest(
-    @URL String github,
-    @URL String linkedin,
-    @URL String instagram,
-    @URL String facebook,
-    @URL String twitter
+    @URL(regexp = WebUrls.HTTP) @Size(max = 255) String github,
+    @URL(regexp = WebUrls.HTTP) @Size(max = 255) String linkedin,
+    @URL(regexp = WebUrls.HTTP) @Size(max = 255) String instagram,
+    @URL(regexp = WebUrls.HTTP) @Size(max = 255) String facebook,
+    @URL(regexp = WebUrls.HTTP) @Size(max = 255) String twitter
   ) {
 
     SocialLinksView toView() {
