@@ -150,6 +150,8 @@ wint:
     token: ${GITHUB_TOKEN:}
     ttl: 6h
     timeout: 5s
+    # After a failure or the hourly limit, how long to answer from the cache alone.
+    pause: 1m
   resume:
     app-url: ${APP_URL:http://localhost:5173}
   moderation:

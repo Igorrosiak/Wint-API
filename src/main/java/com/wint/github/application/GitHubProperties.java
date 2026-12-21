@@ -16,6 +16,7 @@ public record GitHubProperties(
   @DefaultValue("https://api.github.com") String apiUrl,
   @Nullable String token,
   @DefaultValue("6h") Duration ttl,
-  @DefaultValue("5s") Duration timeout
+  @DefaultValue("5s") Duration timeout,
+  @DefaultValue("1m") Duration pause
 ) {
 }

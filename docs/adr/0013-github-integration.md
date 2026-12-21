@@ -18,6 +18,7 @@ For developers, what they build says more than what they write about it. Most Wi
 
 ## Consequences
 
+- After a failure, GitHub is left alone for a minute (`wint.github.pause`): insisting only delays pages and prolongs the limit. The pause is per instance.
 - A profile shows GitHub data up to 6 hours old. Members cannot force a refresh yet; that would need its own rate limit.
 - The first view after the cache expires waits for GitHub (bounded by the timeouts). Refreshing in the background, or for active members ahead of time, is the next step if that shows up in latency metrics (`wint.github.lookups{result=hit|miss|stale}`).
 - Members with more than 100 repositories are ranked among their 100 most recently pushed.
