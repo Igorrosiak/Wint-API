@@ -29,9 +29,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
   @Query("select u from User u where " + ACTIVE + " order by u.createdAt desc")
   List<User> findNewestActive(@Param("now") Instant now, Limit limit);
 
+  /** {@code query} is part of a LIKE pattern: escape its wildcards with a backslash. */
   @Query("select u from User u where " + ACTIVE + """
-     and (lower(u.name) like lower(concat('%', :query, '%'))
-       or lower(u.username) like lower(concat('%', :query, '%')))
+     and (lower(u.name) like lower(concat('%', :query, '%')) escape '\\'
+       or lower(u.username) like lower(concat('%', :query, '%')) escape '\\')
     """)
   Page<User> searchActive(@Param("query") String query, @Param("now") Instant now, Pageable pageable);
 
