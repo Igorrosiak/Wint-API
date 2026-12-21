@@ -36,8 +36,12 @@ class MessageSocketRegistry implements MessageSockets {
 
   /** {@code session} must already be safe to write from several threads. */
   void add(UUID userId, WebSocketSession session) {
-    Deque<WebSocketSession> mine = sockets.computeIfAbsent(userId, id -> new ConcurrentLinkedDeque<>());
-    mine.addLast(session);
+    // Inside compute, so closing the last old socket (a page reload) cannot drop the deque being added to.
+    Deque<WebSocketSession> mine = sockets.compute(userId, (id, open) -> {
+      Deque<WebSocketSession> all = open == null ? new ConcurrentLinkedDeque<>() : open;
+      all.addLast(session);
+      return all;
+    });
     while (mine.size() > MAX_SOCKETS_PER_USER) {
       WebSocketSession oldest = mine.pollFirst();
       if (oldest != null) {
