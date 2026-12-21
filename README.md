@@ -14,7 +14,7 @@ REST API for **Wint**, a social network where tech professionals publish their p
 | Structure | Entities as API contracts, services returning `ResponseEntity` | Modular monolith, boundaries checked by the build |
 | Schema | `ddl-auto=update`, dates as free text | Flyway, with the legacy data migrated in place |
 | Sessions | Token store in memory | Stateless JWTs, rotating refresh tokens with reuse detection |
-| Tests | One, checking that the app starts | 165 unit, integration and architecture tests, ~94% line coverage |
+| Tests | One, checking that the app starts | 168 unit, integration and architecture tests, ~94% line coverage |
 
 **Stack:** Java 25 · Spring Boot 4.2 · Spring Security (OAuth2 Resource Server) · JPA/Hibernate · PostgreSQL · Flyway · Spring Modulith · OpenTelemetry · Testcontainers · ArchUnit · GitHub Actions
 
