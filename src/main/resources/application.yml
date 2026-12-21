@@ -114,6 +114,11 @@ wint:
     from: ${MAIL_FROM:Wint <no-reply@wint.dev>}
     # Where the links in emails point: the web app, not the API.
     app-url: ${APP_URL:http://localhost:5173}
+  github:
+    # Optional: without a token GitHub allows 60 requests an hour from this server's address.
+    token: ${GITHUB_TOKEN:}
+    ttl: 6h
+    timeout: 5s
   account:
     password-reset-ttl: 30m
     email-verification-ttl: 48h

@@ -66,6 +66,12 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔒 | DELETE | `/users/me` | Deletes the account and everything it owns |
 | 🔓 | GET | `/media/avatars/...` | Photo bytes (`avatarUrl` points here); cached for a year |
 
+### GitHub
+
+| | Method | Path | Notes |
+|---|---|---|---|
+| 🔓 | GET | `/users/{userId}/github` | `{login, name, profileUrl, publicRepos, followers, languages[{name, repositories}], repositories[{name, description, url, language, stars, forks, pushedAt}], fetchedAt}`. 404 `github.not-linked` or `github.missing`; 503 `github.unavailable` only when nothing is cached ([ADR-0013](adr/0013-github-integration.md)) |
+
 ### Network
 
 | | Method | Path | Notes |
