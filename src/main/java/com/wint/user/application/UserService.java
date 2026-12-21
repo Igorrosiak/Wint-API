@@ -7,6 +7,7 @@ import com.wint.user.PasswordChanged;
 import com.wint.user.UserAccount;
 import com.wint.user.domain.User;
 import com.wint.user.domain.UserRepository;
+import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -24,8 +25,8 @@ public class UserService {
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher events;
-  private final AvatarCleanup avatarCleanup;
   private final AccountEmailService accountEmails;
+  private final Clock clock;
 
   public UserAccount register(RegisterUserRequest request) {
     if (users.existsByEmailIgnoreCase(request.email())) {
@@ -46,13 +47,14 @@ public class UserService {
   @Transactional(readOnly = true)
   public UserProfile getProfile(String username) {
     return users.findByUsernameIgnoreCase(username)
+      .filter(user -> user.isActive(clock.instant()))
       .map(UserViews::profile)
       .orElseThrow(() -> NotFoundException.of("User", username));
   }
 
   @Transactional(readOnly = true)
   public Page<UserProfile> search(String query, Pageable pageable) {
-    return users.search(query == null ? "" : query.trim(), pageable).map(UserViews::profile);
+    return users.searchActive(query == null ? "" : query.trim(), clock.instant(), pageable).map(UserViews::profile);
   }
 
   public UserAccount updateProfile(UUID userId, UpdateProfileRequest request) {
@@ -64,18 +66,15 @@ public class UserService {
 
   public void changePassword(UUID userId, ChangePasswordRequest request) {
     User user = load(userId);
-    if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-      throw new BusinessRuleException("user.password-incorrect", "Current password is incorrect");
-    }
+    requirePassword(user, request.currentPassword());
     user.changePassword(passwordEncoder.encode(request.newPassword()));
     events.publishEvent(new PasswordChanged(userId));
   }
 
-  public void delete(UUID userId) {
-    User user = load(userId);
-    users.delete(user);
-    if (user.getAvatarKey() != null) {
-      avatarCleanup.deleteAfterCommit(user.getAvatarKey());
+  /** Asked again before a change that a stolen session must not be able to make. */
+  void requirePassword(User user, String password) {
+    if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+      throw new BusinessRuleException("user.password-incorrect", "Current password is incorrect");
     }
   }
 

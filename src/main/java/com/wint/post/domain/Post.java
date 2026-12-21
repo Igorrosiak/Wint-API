@@ -34,6 +34,10 @@ public class Post extends BaseEntity {
   @Column(name = "edited_at")
   private @Nullable Instant editedAt;
 
+  /** Since when reports keep it out of sight, waiting for a moderator; its author still sees it. */
+  @Column(name = "hidden_at")
+  private @Nullable Instant hiddenAt;
+
   /** Maintained by a database trigger on post_likes: never written by JPA. */
   @Column(name = "like_count", insertable = false, updatable = false)
   private int likeCount;
@@ -70,6 +74,19 @@ public class Post extends BaseEntity {
 
   public Set<String> getHashtags() {
     return Collections.unmodifiableSet(hashtags);
+  }
+
+  /** Idempotent: hidden twice, it keeps the first moment. */
+  public void setHidden(boolean hidden, Instant now) {
+    if (!hidden) {
+      hiddenAt = null;
+    } else if (hiddenAt == null) {
+      hiddenAt = now;
+    }
+  }
+
+  public boolean isHiddenFrom(@Nullable UUID readerId) {
+    return hiddenAt != null && !authorId.equals(readerId);
   }
 
   public boolean isAuthoredBy(UUID userId) {

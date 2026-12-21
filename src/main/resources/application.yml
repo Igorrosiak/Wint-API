@@ -98,6 +98,13 @@ wint:
         capacity: 3
         period: 1h
         key: user
+      # Both ask for the password again: a stolen session must not be able to guess it.
+      - name: account-closing
+        method: POST
+        path: /api/v1/users/me/{action:deactivation|deletion}
+        capacity: 5
+        period: 15m
+        key: user
       # Posts, comments and profiles: /api/v1/{posts,comments,users}/{id}/report.
       - name: report
         method: POST
@@ -132,6 +139,9 @@ wint:
     timeout: 5s
   resume:
     app-url: ${APP_URL:http://localhost:5173}
+  moderation:
+    # Open reports, by different members with a confirmed email, that hide a post or comment.
+    auto-hide-after: 3
   account:
     password-reset-ttl: 30m
     email-verification-ttl: 48h

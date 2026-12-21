@@ -55,6 +55,17 @@ public class User extends BaseEntity {
   @Column(name = "email_verified_at")
   private @Nullable Instant emailVerifiedAt;
 
+  /** When the owner deactivated the account; signing in clears it. */
+  @Column(name = "deactivated_at")
+  private @Nullable Instant deactivatedAt;
+
+  @Column(name = "suspended_at")
+  private @Nullable Instant suspendedAt;
+
+  /** When the suspension ends by itself; null while suspended means until a moderator lifts it. */
+  @Column(name = "suspended_until")
+  private @Nullable Instant suspendedUntil;
+
   public static User register(String name, String username, String email, String passwordHash, LocalDate birthDate) {
     User user = new User();
     user.name = name;
@@ -75,6 +86,34 @@ public class User extends BaseEntity {
 
   public void changePassword(String passwordHash) {
     this.passwordHash = passwordHash;
+  }
+
+  public void deactivate(Instant now) {
+    deactivatedAt = now;
+  }
+
+  public void reactivate() {
+    deactivatedAt = null;
+  }
+
+  /** Replaces any suspension already in force. */
+  public void suspend(Instant now, @Nullable Instant until) {
+    suspendedAt = now;
+    suspendedUntil = until;
+  }
+
+  public void reinstate() {
+    suspendedAt = null;
+    suspendedUntil = null;
+  }
+
+  public boolean isSuspended(Instant now) {
+    return suspendedAt != null && (suspendedUntil == null || now.isBefore(suspendedUntil));
+  }
+
+  /** Whether others can see and reach this account. */
+  public boolean isActive(Instant now) {
+    return deactivatedAt == null && !isSuspended(now);
   }
 
   public boolean isEmailVerified() {

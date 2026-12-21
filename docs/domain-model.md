@@ -42,6 +42,9 @@ erDiagram
         varchar twitter_link
         varchar avatar_key "object-storage key, optional"
         timestamptz email_verified_at "null until the address is confirmed"
+        timestamptz deactivated_at "set by the owner"
+        timestamptz suspended_at "set by a moderator"
+        timestamptz suspended_until "null = until lifted"
     }
     SKILLS {
         uuid id PK
@@ -174,6 +177,7 @@ Every business table also has `created_at`, `updated_at` and `version` (optimist
 | `V10__mentions_and_hashtags` | `MENTIONED` notifications and `post_hashtags`, backfilled from existing posts |
 | `V11__github_profiles` | Cache of each member's GitHub overview |
 | `V12__direct_messages` | `conversations` (one per pair), `conversation_members` (read pointers) and `messages` |
+| `V13__account_status` | `users.deactivated_at`, `suspended_at`, `suspended_until`; `hidden_at` on posts and comments |
 | `db/seed/R__local_demo_data` | Demo data, loaded **only** by the `local` profile |
 
 `LegacyDataMigrationTest` seeds rows in the legacy format and asserts the V2 conversion.

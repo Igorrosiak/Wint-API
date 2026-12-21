@@ -4,6 +4,7 @@ import com.wint.blog.domain.Blog;
 import com.wint.blog.domain.BlogRepository;
 import com.wint.shared.error.NotFoundException;
 import com.wint.shared.error.Ownership;
+import com.wint.user.UserDirectory;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BlogService {
 
   private final BlogRepository blogs;
+  private final UserDirectory users;
   private final Clock clock;
 
   @Transactional(readOnly = true)
@@ -26,7 +28,11 @@ public class BlogService {
 
   @Transactional(readOnly = true)
   public BlogResponse get(UUID id) {
-    return BlogResponse.from(load(id));
+    Blog blog = load(id);
+    if (!users.exists(blog.getOwnerId())) {
+      throw NotFoundException.of("Blog", id);
+    }
+    return BlogResponse.from(blog);
   }
 
   public BlogResponse publish(UUID currentUserId, BlogRequest request) {

@@ -3,6 +3,7 @@ package com.wint.post.application;
 import com.wint.post.PostCommented;
 import com.wint.post.domain.Comment;
 import com.wint.post.domain.CommentRepository;
+import com.wint.post.domain.Post;
 import com.wint.post.domain.PostRepository;
 import com.wint.shared.error.ForbiddenException;
 import com.wint.shared.error.NotFoundException;
@@ -45,18 +46,20 @@ public class CommentService {
 
   @Transactional(readOnly = true)
   public CursorPage<CommentView> list(UUID postId, @Nullable UUID readerId, CursorRequest page) {
-    requirePost(postId);
+    readers.requireVisible(loadPost(postId), readerId);
     Set<UUID> hidden = readers.hiddenAuthors(readerId);
     var rows = hidden.isEmpty()
       ? comments.findByPostIdAndIdLessThanOrderByIdDesc(postId, page.before(), page.fetchSize())
       : comments.findByPostIdAndAuthorIdNotInAndIdLessThanOrderByIdDesc(postId, hidden, page.before(),
         page.fetchSize());
-    return CursorPage.of(rows, page, Comment::getId, views::ofComments);
+    return CursorPage.of(rows, page, Comment::getId, found -> views.ofComments(found, readerId));
   }
 
   public CommentView add(UUID postId, UUID authorId, CommentRequest request) {
     authors.requireVerified(authorId);
-    UUID postAuthorId = posts.findById(postId).orElseThrow(() -> NotFoundException.of("Post", postId)).getAuthorId();
+    Post post = loadPost(postId);
+    readers.requireVisible(post, authorId);
+    UUID postAuthorId = post.getAuthorId();
     readers.requireNotBlocked(authorId, postAuthorId);
     Comment comment = comments.save(Comment.write(postId, authorId, request.content().strip()));
     created.increment();
@@ -64,7 +67,7 @@ public class CommentService {
       new PostCommented(comment.getId(), postId, postAuthorId, authorId, Excerpts.of(comment.getContent()))
     );
     mentions.announce(postId, comment.getId(), authorId, comment.getContent());
-    return views.ofComments(List.of(comment)).getFirst();
+    return views.ofComments(List.of(comment), authorId).getFirst();
   }
 
   /** The comment's author can delete it, and so can the author of the post it is on. */
@@ -80,9 +83,7 @@ public class CommentService {
     comments.delete(comment);
   }
 
-  private void requirePost(UUID postId) {
-    if (!posts.existsById(postId)) {
-      throw NotFoundException.of("Post", postId);
-    }
+  private Post loadPost(UUID postId) {
+    return posts.findById(postId).orElseThrow(() -> NotFoundException.of("Post", postId));
   }
 }

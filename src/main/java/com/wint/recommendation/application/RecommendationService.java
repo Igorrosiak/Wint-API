@@ -27,7 +27,8 @@ public class RecommendationService {
   public List<RecommendationResponse> listFor(UUID recipientId) {
     List<Recommendation> found = recommendations.findAllByRecipientIdOrderByCreatedAtDesc(recipientId);
     Map<UUID, UserSummary> authors = users.findSummaries(found.stream().map(Recommendation::getAuthorId).toList());
-    return found.stream().map(r -> RecommendationResponse.from(r, authors.get(r.getAuthorId()))).toList();
+    return found.stream().filter(r -> authors.containsKey(r.getAuthorId()))
+      .map(r -> RecommendationResponse.from(r, authors.get(r.getAuthorId()))).toList();
   }
 
   public RecommendationResponse write(UUID authorId, UUID recipientId, RecommendationRequest request) {

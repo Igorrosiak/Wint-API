@@ -3,8 +3,10 @@ package com.wint.user.web;
 import com.wint.shared.security.CurrentUserId;
 import com.wint.user.UserAccount;
 import com.wint.user.UserDirectory;
+import com.wint.user.application.AccountStatusService;
 import com.wint.user.application.AvatarService;
 import com.wint.user.application.ChangePasswordRequest;
+import com.wint.user.application.PasswordConfirmation;
 import com.wint.user.application.RegisterUserRequest;
 import com.wint.user.application.UpdateProfileRequest;
 import com.wint.user.application.UserProfile;
@@ -39,6 +41,7 @@ class UserController {
   private final UserService userService;
   private final UserDirectory userDirectory;
   private final AvatarService avatarService;
+  private final AccountStatusService accountStatus;
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -86,9 +89,17 @@ class UserController {
     return avatarService.remove(userId);
   }
 
-  @DeleteMapping("/me")
+  /** Hides the account; signing in again brings it back. Ends every session. */
+  @PostMapping("/me/deactivation")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  void delete(@CurrentUserId UUID userId) {
-    userService.delete(userId);
+  void deactivate(@CurrentUserId UUID userId, @RequestBody @Valid PasswordConfirmation confirmation) {
+    accountStatus.deactivate(userId, confirmation);
+  }
+
+  /** Permanent. A POST because it carries the password, which a DELETE body may lose on the way. */
+  @PostMapping("/me/deletion")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void delete(@CurrentUserId UUID userId, @RequestBody @Valid PasswordConfirmation confirmation) {
+    accountStatus.delete(userId, confirmation);
   }
 }

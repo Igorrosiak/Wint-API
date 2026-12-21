@@ -43,7 +43,7 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 
 | | Method | Path | Notes |
 |---|---|---|---|
-| 🔓 | POST | `/auth/login` | `{email, password}` → `{accessToken, tokenType, expiresIn, user}` + refresh cookie |
+| 🔓 | POST | `/auth/login` | `{email, password}` → `{accessToken, tokenType, expiresIn, user}` + refresh cookie. Reactivates a deactivated account; `403` `account.suspended` (with `suspendedUntil`, if it ends) for a suspended one |
 | 🔓 | POST | `/auth/refresh` | Reads the refresh cookie, rotates it, returns a new access token and the user |
 | 🔓 | POST | `/auth/logout` | Revokes the refresh token family and clears the cookie |
 | 🔓 | POST | `/auth/password-reset` | `{email}` → `202` always; emails a reset link if the address has an account |
@@ -63,7 +63,8 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔒 | PUT | `/users/me/password` | `{currentPassword, newPassword}`; signs out other sessions |
 | 🔒 | PUT | `/users/me/avatar` | `multipart/form-data` with `file` (JPEG or PNG, ≤ 5 MB) → account with `avatarUrl` |
 | 🔒 | DELETE | `/users/me/avatar` | Removes the photo |
-| 🔒 | DELETE | `/users/me` | Deletes the account and everything it owns |
+| 🔒 | POST | `/users/me/deactivation` | `{password}` → `204`; hides the account and ends every session until its owner signs in again |
+| 🔒 | POST | `/users/me/deletion` | `{password}` → `204`; deletes the account and everything it owns, for good |
 | 🔓 | GET | `/media/avatars/...` | Photo bytes (`avatarUrl` points here); cached for a year |
 
 ### GitHub
@@ -97,7 +98,7 @@ The OpenAPI document generated from the code is the contract: `/v3/api-docs` (JS
 | 🔒 | GET | `/feed?cursor=&limit=` | Own posts and those of followed users, newest first |
 | 🔓 | GET | `/posts?cursor=&limit=` | Explore: everyone's posts |
 | 🔓 | GET | `/users/{userId}/posts?cursor=&limit=` | |
-| 🔓 | GET | `/posts/{id}` | `{id, author, content, createdAt, editedAt, likeCount, commentCount, likedByMe}` |
+| 🔓 | GET | `/posts/{id}` | `{id, author, content, createdAt, editedAt, likeCount, commentCount, likedByMe, underReview}`; `underReview` is true only for the author, while reports keep the post hidden from everyone else |
 | 🔒 | POST | `/posts` | `{content}` (≤ 3000 characters) |
 | 🔒 | PUT / DELETE | `/posts/{id}` | Author only |
 | 🔒 | PUT / DELETE | `/posts/{id}/like` | Idempotent; returns `{postId, likeCount, likedByMe}` |
@@ -121,9 +122,13 @@ Public reads are personalized (`likedByMe`, `followedByMe`) when an access token
 | 🔒 | GET | `/users/me/blocks/{userId}` | `{blocked}`: whether you blocked them (never whether they blocked you) |
 | 🔒 | POST | `/posts/{id}/report`, `/comments/{id}/report`, `/users/{userId}/report` | `{reason: SPAM\|HARASSMENT\|HATE\|MISINFORMATION\|INAPPROPRIATE\|OTHER, details?}` → `202`; once per item |
 | 🛡️ | GET | `/admin/reports?cursor=&limit=` | Open reports, newest first, with `openReportsOnTarget` and the reported text |
-| 🛡️ | PUT | `/admin/reports/{id}` | `{verdict: DISMISS\|REMOVE}`: resolves every open report on the item; REMOVE deletes the post or comment |
+| 🛡️ | PUT | `/admin/reports/{id}` | `{verdict: DISMISS\|REMOVE\|SUSPEND, suspensionDays?}`: resolves every open report on the item. DISMISS shows it again if it was hidden; REMOVE deletes the post or comment; SUSPEND also suspends its owner for 1–365 days, or until lifted without `suspensionDays` |
+| 🛡️ | GET | `/admin/suspensions?cursor=&limit=` | Suspended accounts: `{user, since, until}` |
+| 🛡️ | DELETE | `/admin/suspensions/{userId}` | Lifts a suspension |
 
 🛡️ requires the `ADMIN` role.
+
+A post or comment reported by 3 different people is hidden until a moderator decides. Accounts that are deactivated or suspended answer `404` everywhere, and their own writes are refused ([ADR-0016](adr/0016-account-status-and-automatic-hiding.md)).
 
 ### Notifications and live events
 

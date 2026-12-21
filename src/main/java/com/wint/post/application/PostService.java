@@ -116,6 +116,7 @@ public class PostService {
   /** Idempotent, like {@link #unlike}: the client may retry or double-tap safely. */
   public LikeState like(UUID postId, UUID userId) {
     Post post = load(postId);
+    readers.requireVisible(post, userId);
     readers.requireNotBlocked(userId, post.getAuthorId());
     if (posts.like(postId, userId) > 0) {
       likes.increment();

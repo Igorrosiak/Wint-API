@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.wint.support.IntegrationTest;
+import com.wint.support.TestUsers;
 import com.wint.support.TestUsers.Session;
 import java.util.List;
 import java.util.UUID;
@@ -171,7 +172,8 @@ class PostIntegrationTest extends IntegrationTest {
     mvc.perform(put("/api/v1/posts/" + id + "/like").header("Authorization", leaving.bearer()));
     comment(leaving, id, "Bye");
 
-    mvc.perform(delete("/api/v1/users/me").header("Authorization", leaving.bearer()))
+    mvc.perform(post("/api/v1/users/me/deletion").header("Authorization", leaving.bearer())
+        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"" + TestUsers.PASSWORD + "\"}"))
       .andExpect(status().isNoContent());
 
     mvc.perform(get("/api/v1/posts/" + id))
