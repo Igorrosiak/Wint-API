@@ -23,7 +23,7 @@
 		<maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<bucket4j.version>8.14.0</bucket4j.version>
-		<aws-sdk.version>2.46.7</aws-sdk.version>
+		<aws-sdk.version>2.61.5</aws-sdk.version>
 		<jacoco.minimum-line-coverage>0.80</jacoco.minimum-line-coverage>
 	</properties>
 
